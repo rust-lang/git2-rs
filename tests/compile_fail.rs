@@ -11,4 +11,5 @@ fn test_compile_fail() {
     t.compile_fail("tests/compile_fail/repo_namespace_set.rs");
     t.compile_fail("tests/compile_fail/repo_workdir_set.rs");
     t.compile_fail("tests/compile_fail/opts_unsafe_setters.rs");
+    t.compile_fail("tests/compile_fail/reflog_escape.rs");
 }
