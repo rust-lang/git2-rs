@@ -875,4 +875,11 @@ mod tests {
             result
         );
     }
+
+    #[test]
+    #[should_panic]
+    fn invalid_checkout_builder_ancestor_label() {
+        let mut builder = CheckoutBuilder::new();
+        builder.ancestor_label("abc\x00xyz");
+    }
 }
