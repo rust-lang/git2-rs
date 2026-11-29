@@ -857,4 +857,11 @@ mod tests {
             result
         );
     }
+
+    #[test]
+    #[should_panic]
+    fn invalid_checkout_builder_path() {
+        let mut builder = CheckoutBuilder::new();
+        builder.path("abc\x00xyz");
+    }
 }
