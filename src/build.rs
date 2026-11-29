@@ -509,9 +509,9 @@ impl<'cb> CheckoutBuilder<'cb> {
     }
 
     /// The name of the common ancestor side of conflicts
-    pub fn ancestor_label(&mut self, label: &str) -> &mut CheckoutBuilder<'cb> {
-        self.ancestor_label = Some(CString::new(label).unwrap());
-        self
+    pub fn ancestor_label(&mut self, label: &str) -> Result<&mut CheckoutBuilder<'cb>, Error> {
+        self.ancestor_label = Some(CString::new(label)?);
+        Ok(self)
     }
 
     /// The name of the common our side of conflicts
@@ -877,9 +877,19 @@ mod tests {
     }
 
     #[test]
-    #[should_panic]
     fn invalid_checkout_builder_ancestor_label() {
         let mut builder = CheckoutBuilder::new();
-        builder.ancestor_label("abc\x00xyz");
+        let result = match builder.ancestor_label("abc\x00xyz") {
+            Ok(_) => panic!("Expected an error"),
+            Err(e) => e,
+        };
+        assert_eq!(
+            crate::Error::new(
+                crate::ErrorCode::GenericError,
+                crate::ErrorClass::None,
+                "data contained a nul byte that could not be represented as a string"
+            ),
+            result
+        );
     }
 }
