@@ -707,8 +707,13 @@ impl TreeUpdateBuilder {
     ///
     /// Note that libgit2 does not support an upsert of a previously removed path, or an upsert
     /// that changes the type of an object (such as from tree to blob or vice versa).
-    pub fn upsert<T: IntoCString>(&mut self, path: T, id: Oid, filemode: FileMode) -> &mut Self {
-        let path = util::cstring_to_repo_path(path).unwrap();
+    pub fn upsert<T: IntoCString>(
+        &mut self,
+        path: T,
+        id: Oid,
+        filemode: FileMode,
+    ) -> Result<&mut Self, Error> {
+        let path = util::cstring_to_repo_path(path)?;
         let path_ptr = path.as_ptr();
         self.paths.push(path);
         self.updates.push(raw::git_tree_update {
@@ -717,7 +722,7 @@ impl TreeUpdateBuilder {
             filemode: u32::from(filemode) as raw::git_filemode_t,
             path: path_ptr,
         });
-        self
+        Ok(self)
     }
 
     /// Create a new tree from the specified baseline and this series of updates.
@@ -784,6 +789,7 @@ mod tests {
             .remove("foo")
             .expect("foo is a valid path")
             .upsert("bar/baz", foo_id, FileMode::Blob)
+            .expect("bar/baz is a valid path")
             .create_updated(&repo, &tree));
         let tree2 = t!(repo.find_tree(tree2_id));
         assert!(tree2.get_name("foo").is_none());
@@ -946,9 +952,19 @@ mod tests {
     }
 
     #[test]
-    #[should_panic]
     fn invalid_tree_update_builder_upsert() {
         let mut builder = TreeUpdateBuilder::new();
-        builder.upsert("abc\x00xyz", crate::Oid::ZERO_SHA1, FileMode::Blob);
+        let result = match builder.upsert("abc\x00xyz", crate::Oid::ZERO_SHA1, FileMode::Blob) {
+            Ok(_) => panic!("Expected an error"),
+            Err(e) => e,
+        };
+        assert_eq!(
+            crate::Error::new(
+                crate::ErrorCode::GenericError,
+                crate::ErrorClass::None,
+                "data contained a nul byte that could not be represented as a string"
+            ),
+            result
+        );
     }
 }
