@@ -926,4 +926,11 @@ mod tests {
             result
         );
     }
+
+    #[test]
+    #[should_panic]
+    fn invalid_tree_update_builder_remove() {
+        let mut builder = TreeUpdateBuilder::new();
+        builder.remove("abc\x00xyz");
+    }
 }
