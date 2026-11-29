@@ -944,4 +944,11 @@ mod tests {
             result
         );
     }
+
+    #[test]
+    #[should_panic]
+    fn invalid_tree_update_builder_upsert() {
+        let mut builder = TreeUpdateBuilder::new();
+        builder.upsert("abc\x00xyz", crate::Oid::ZERO_SHA1, FileMode::Blob);
+    }
 }
