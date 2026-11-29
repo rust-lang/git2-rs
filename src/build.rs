@@ -892,4 +892,11 @@ mod tests {
             result
         );
     }
+
+    #[test]
+    #[should_panic]
+    fn invalid_checkout_builder_our_label() {
+        let mut builder = CheckoutBuilder::new();
+        builder.our_label("abc\x00xyz");
+    }
 }
