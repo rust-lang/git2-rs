@@ -689,8 +689,8 @@ impl TreeUpdateBuilder {
     }
 
     /// Add an update removing the specified `path` from a tree.
-    pub fn remove<T: IntoCString>(&mut self, path: T) -> &mut Self {
-        let path = util::cstring_to_repo_path(path).unwrap();
+    pub fn remove<T: IntoCString>(&mut self, path: T) -> Result<&mut Self, Error> {
+        let path = util::cstring_to_repo_path(path)?;
         let path_ptr = path.as_ptr();
         self.paths.push(path);
         self.updates.push(raw::git_tree_update {
@@ -699,7 +699,7 @@ impl TreeUpdateBuilder {
             filemode: raw::GIT_FILEMODE_UNREADABLE,
             path: path_ptr,
         });
-        self
+        Ok(self)
     }
 
     /// Add an update setting the specified `path` to a specific Oid, whether it currently exists
@@ -782,6 +782,7 @@ mod tests {
         let foo_id = tree.get_name("foo").unwrap().id();
         let tree2_id = t!(TreeUpdateBuilder::new()
             .remove("foo")
+            .expect("foo is a valid path")
             .upsert("bar/baz", foo_id, FileMode::Blob)
             .create_updated(&repo, &tree));
         let tree2 = t!(repo.find_tree(tree2_id));
@@ -928,9 +929,19 @@ mod tests {
     }
 
     #[test]
-    #[should_panic]
     fn invalid_tree_update_builder_remove() {
         let mut builder = TreeUpdateBuilder::new();
-        builder.remove("abc\x00xyz");
+        let result = match builder.remove("abc\x00xyz") {
+            Ok(_) => panic!("Expected an error"),
+            Err(e) => e,
+        };
+        assert_eq!(
+            crate::Error::new(
+                crate::ErrorCode::GenericError,
+                crate::ErrorClass::None,
+                "data contained a nul byte that could not be represented as a string"
+            ),
+            result
+        );
     }
 }
