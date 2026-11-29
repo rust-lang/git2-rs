@@ -494,11 +494,11 @@ impl<'cb> CheckoutBuilder<'cb> {
     /// only these specified paths are checked out.
     ///
     /// [pathspec]: https://git-scm.com/docs/gitglossary.html#Documentation/gitglossary.txt-aiddefpathspecapathspec
-    pub fn path<T: IntoCString>(&mut self, path: T) -> &mut CheckoutBuilder<'cb> {
-        let path = util::cstring_to_repo_path(path).unwrap();
+    pub fn path<T: IntoCString>(&mut self, path: T) -> Result<&mut CheckoutBuilder<'cb>, Error> {
+        let path = util::cstring_to_repo_path(path)?;
         self.path_ptrs.push(path.as_ptr());
         self.paths.push(path);
-        self
+        Ok(self)
     }
 
     /// Set the directory to check out to
@@ -859,9 +859,20 @@ mod tests {
     }
 
     #[test]
-    #[should_panic]
     fn invalid_checkout_builder_path() {
         let mut builder = CheckoutBuilder::new();
-        builder.path("abc\x00xyz");
+        // Cannot use unwrap_err() because CheckoutBuilder does not implement Debug
+        let result = match builder.path("abc\x00xyz") {
+            Ok(_) => panic!("Expected an error"),
+            Err(e) => e,
+        };
+        assert_eq!(
+            crate::Error::new(
+                crate::ErrorCode::GenericError,
+                crate::ErrorClass::None,
+                "data contained a nul byte that could not be represented as a string"
+            ),
+            result
+        );
     }
 }
