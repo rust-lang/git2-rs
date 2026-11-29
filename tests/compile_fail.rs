@@ -13,4 +13,5 @@ fn test_compile_fail() {
     t.compile_fail("tests/compile_fail/opts_unsafe_setters.rs");
     t.compile_fail("tests/compile_fail/indexer_odb_temporary.rs");
     t.compile_fail("tests/compile_fail/indexer_odb_drop.rs");
+    t.compile_fail("tests/compile_fail/reflog_escape.rs");
 }
