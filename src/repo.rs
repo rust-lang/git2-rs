@@ -5120,4 +5120,11 @@ Committer Name <committer.proper@email> <committer@email>"#,
             result
         );
     }
+
+    #[test]
+    #[should_panic]
+    fn invalid_repository_init_options_origin_url() {
+        let mut options = RepositoryInitOptions::new();
+        options.origin_url("abc\x00xyz");
+    }
 }
