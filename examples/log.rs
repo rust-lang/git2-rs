@@ -123,8 +123,8 @@ fn run(args: &Args) -> Result<(), Error> {
     // Prepare our diff options and pathspec matcher
     let (mut diffopts, mut diffopts2) = (DiffOptions::new(), DiffOptions::new());
     for spec in &args.arg_spec {
-        diffopts.pathspec(spec);
-        diffopts2.pathspec(spec);
+        diffopts.pathspec(spec)?;
+        diffopts2.pathspec(spec)?;
     }
     let ps = Pathspec::new(args.arg_spec.iter())?;
 
