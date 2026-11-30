@@ -450,4 +450,11 @@ mod tests {
         }
         rebase.finish(None).unwrap();
     }
+
+    #[test]
+    #[should_panic]
+    fn invalid_rebase_options_rewrite_notes_ref() {
+        let mut options = RebaseOptions::new();
+        options.rewrite_notes_ref("abc\x00xyz");
+    }
 }
