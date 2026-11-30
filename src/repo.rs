@@ -5069,4 +5069,11 @@ Committer Name <committer.proper@email> <committer@email>"#,
             result
         );
     }
+
+    #[test]
+    #[should_panic]
+    fn invalid_repository_init_options_description() {
+        let mut options = RepositoryInitOptions::new();
+        options.description("abc\x00xyz");
+    }
 }
