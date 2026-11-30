@@ -2027,4 +2027,11 @@ Binary files /dev/null and b/binary.pdf differ
             result
         );
     }
+
+    #[test]
+    #[should_panic]
+    fn invalid_diff_options_pathspec() {
+        let mut options = DiffOptions::new();
+        options.pathspec("abc\x00xyz");
+    }
 }
