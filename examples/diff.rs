@@ -197,7 +197,7 @@ fn run(args: &Args) -> Result<(), Error> {
         opts.id_abbrev(amt);
     }
     if let Some(ref s) = args.flag_src_prefix {
-        opts.old_prefix(s);
+        opts.old_prefix(s)?;
     }
     if let Some(ref s) = args.flag_dst_prefix {
         opts.new_prefix(s);
