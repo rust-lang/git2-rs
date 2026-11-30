@@ -1250,4 +1250,11 @@ mod tests {
             result
         );
     }
+
+    #[test]
+    #[should_panic]
+    fn invalid_push_options_remote_push_options() {
+        let mut options = PushOptions::new();
+        options.remote_push_options(&["abc\x00xyz"]);
+    }
 }
