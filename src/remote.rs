@@ -1216,4 +1216,11 @@ mod tests {
         assert_eq!(flag, 7);
         assert_eq!(remote_repo.branches(None).unwrap().count(), 3);
     }
+
+    #[test]
+    #[should_panic]
+    fn invalid_fetch_options_custom_headers() {
+        let mut options = FetchOptions::new();
+        options.custom_headers(&["abc\x00xyz"]);
+    }
 }
