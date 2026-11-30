@@ -5086,4 +5086,11 @@ Committer Name <committer.proper@email> <committer@email>"#,
             result
         );
     }
+
+    #[test]
+    #[should_panic]
+    fn invalid_repository_init_options_template_path() {
+        let mut options = RepositoryInitOptions::new();
+        options.template_path(Path::new("abc\x00xyz"));
+    }
 }
