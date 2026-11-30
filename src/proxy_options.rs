@@ -54,3 +54,15 @@ impl<'a> Binding for ProxyOptions<'a> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::ProxyOptions;
+
+    #[test]
+    #[should_panic]
+    fn invalid_proxy_options_url() {
+        let mut options = ProxyOptions::new();
+        options.url("abc\x00xyz");
+    }
+}
