@@ -612,4 +612,11 @@ bar
             result
         );
     }
+
+    #[test]
+    #[should_panic]
+    fn invalid_merge_file_options_our_label() {
+        let mut options = MergeFileOptions::new();
+        options.our_label("abc\x00xyz");
+    }
 }
