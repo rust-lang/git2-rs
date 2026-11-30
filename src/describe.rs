@@ -158,10 +158,10 @@ impl DescribeOptions {
     }
 
     #[allow(missing_docs)]
-    pub fn pattern(&mut self, pattern: &str) -> &mut Self {
-        self.pattern = CString::new(pattern).unwrap();
+    pub fn pattern(&mut self, pattern: &str) -> Result<&mut Self, Error> {
+        self.pattern = CString::new(pattern)?;
         self.raw.pattern = self.pattern.as_ptr();
-        self
+        Ok(self)
     }
 }
 
@@ -217,9 +217,19 @@ mod tests {
     }
 
     #[test]
-    #[should_panic]
     fn invalid_describe_options_pattern() {
         let mut options = DescribeOptions::new();
-        options.pattern("abc\x00xyz");
+        let result = match options.pattern("abc\x00xyz") {
+            Ok(_) => panic!("Expected an error"),
+            Err(e) => e,
+        };
+        assert_eq!(
+            crate::Error::new(
+                crate::ErrorCode::GenericError,
+                crate::ErrorClass::None,
+                "data contained a nul byte that could not be represented as a string"
+            ),
+            result
+        );
     }
 }
