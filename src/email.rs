@@ -182,3 +182,15 @@ impl Email {
         Ok(Self { buf })
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::EmailCreateOptions;
+
+    #[test]
+    #[should_panic]
+    fn invalid_email_create_options_subject_prefix() {
+        let mut options = EmailCreateOptions::new();
+        options.subject_prefix("abc\x00xyz");
+    }
+}
