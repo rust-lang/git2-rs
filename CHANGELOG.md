@@ -101,6 +101,10 @@
   they receive an empty slice instead.
   [#1267](https://github.com/rust-lang/git2-rs/pull/1267)
   [#1273](https://github.com/rust-lang/git2-rs/pull/1273)
+- Fixed an out-of-bounds read in `IndexEntry` when an index file stores a path length
+  larger than the path. The path is now read up to its NUL terminator.
+  [#1366](https://github.com/rust-lang/git2-rs/issues/1366)
+  [#1370](https://github.com/rust-lang/git2-rs/pull/1370)
 
 ### Documentation
 
