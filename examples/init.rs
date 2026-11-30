@@ -66,7 +66,7 @@ fn run(args: &Args) -> Result<(), Error> {
         // the repository at that path and use the second path as the
         // working directory of the repository (with a git-link file)
         if let Some(ref s) = args.flag_separate_git_dir {
-            opts.workdir_path(&path);
+            opts.workdir_path(&path)?;
             path = PathBuf::from(s);
         }
 

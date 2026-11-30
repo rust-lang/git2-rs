@@ -3581,10 +3581,10 @@ impl RepositoryInitOptions {
     /// If this is a relative path it will be evaluated relative to the repo
     /// path. If this is not the "natural" working directory, a .git gitlink
     /// file will be created here linking to the repo path.
-    pub fn workdir_path(&mut self, path: &Path) -> &mut RepositoryInitOptions {
+    pub fn workdir_path(&mut self, path: &Path) -> Result<&mut RepositoryInitOptions, Error> {
         // Normal file path OK (does not need Windows conversion).
-        self.workdir_path = Some(path.into_c_string().unwrap());
-        self
+        self.workdir_path = Some(path.into_c_string()?);
+        Ok(self)
     }
 
     /// If set, this will be used to initialize the "description" file in the
@@ -3752,7 +3752,7 @@ mod tests {
         let workdir = td.path().join("workdir");
 
         let mut opts = crate::RepositoryInitOptions::new();
-        opts.workdir_path(&workdir);
+        opts.workdir_path(&workdir).expect("valid workdir path");
         let repo = Repository::init_opts(&gitdir, &opts).unwrap();
         assert!(!repo.is_bare());
         assert!(repo.path().ends_with("gitdir"));
@@ -5054,9 +5054,19 @@ Committer Name <committer.proper@email> <committer@email>"#,
     }
 
     #[test]
-    #[should_panic]
     fn invalid_repository_init_options_workdir_path() {
         let mut options = RepositoryInitOptions::new();
-        options.workdir_path(Path::new("abc\x00xyz"));
+        let result = match options.workdir_path(Path::new("abc\x00xyz")) {
+            Ok(_) => panic!("Expected an error"),
+            Err(e) => e,
+        };
+        assert_eq!(
+            crate::Error::new(
+                crate::ErrorCode::GenericError,
+                crate::ErrorClass::None,
+                "data contained a nul byte that could not be represented as a string"
+            ),
+            result
+        );
     }
 }
