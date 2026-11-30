@@ -4421,7 +4421,8 @@ mod tests {
         let theirs = index.get_path(file_path, 3).unwrap();
 
         let mut opts = MergeFileOptions::new();
-        opts.ancestor_label("ancestor");
+        opts.ancestor_label("ancestor")
+            .expect("valid ancestor label");
         opts.our_label("ours");
         opts.their_label("theirs");
         opts.style_diff3(true);
