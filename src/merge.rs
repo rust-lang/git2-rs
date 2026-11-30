@@ -646,4 +646,11 @@ bar
             result
         );
     }
+
+    #[test]
+    #[should_panic]
+    fn invalid_merge_file_input_path() {
+        let mut input = MergeFileInput::new();
+        input.path("abc\x00xyz");
+    }
 }
