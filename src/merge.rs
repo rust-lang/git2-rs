@@ -478,8 +478,8 @@ impl<'a> MergeFileInput<'a> {
     }
 
     /// Sets the path of the file.
-    pub fn path<T: IntoCString>(&mut self, t: T) -> &mut MergeFileInput<'a> {
-        self.path = Some(t.into_c_string().unwrap());
+    pub fn path<T: IntoCString>(&mut self, t: T) -> Result<&mut MergeFileInput<'a>, Error> {
+        self.path = Some(t.into_c_string()?);
 
         self.raw.path = self
             .path
@@ -487,7 +487,7 @@ impl<'a> MergeFileInput<'a> {
             .map(|s| s.as_ptr())
             .unwrap_or(ptr::null());
 
-        self
+        Ok(self)
     }
 
     /// Sets the mode of the file.
@@ -533,19 +533,19 @@ mod tests {
         let file_path = Path::new("file");
         let base = {
             let mut input = MergeFileInput::new();
-            input.content(b"base").path(file_path);
+            input.content(b"base").path(file_path).expect("valid path");
             input
         };
 
         let ours = {
             let mut input = MergeFileInput::new();
-            input.content(b"foo").path(file_path);
+            input.content(b"foo").path(file_path).expect("valid path");
             input
         };
 
         let theirs = {
             let mut input = MergeFileInput::new();
-            input.content(b"bar").path(file_path);
+            input.content(b"bar").path(file_path).expect("valid path");
             input
         };
 
@@ -648,9 +648,19 @@ bar
     }
 
     #[test]
-    #[should_panic]
     fn invalid_merge_file_input_path() {
         let mut input = MergeFileInput::new();
-        input.path("abc\x00xyz");
+        let result = match input.path("abc\x00xyz") {
+            Ok(_) => panic!("Expected an error"),
+            Err(e) => e,
+        };
+        assert_eq!(
+            crate::Error::new(
+                crate::ErrorCode::GenericError,
+                crate::ErrorClass::None,
+                "data contained a nul byte that could not be represented as a string"
+            ),
+            result
+        );
     }
 }
