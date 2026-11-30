@@ -95,10 +95,10 @@ impl DescribeFormatOptions {
 
     /// If the workdir is dirty and this is set, this string will be appended to
     /// the description string.
-    pub fn dirty_suffix(&mut self, suffix: &str) -> &mut Self {
-        self.dirty_suffix = CString::new(suffix).unwrap();
+    pub fn dirty_suffix(&mut self, suffix: &str) -> Result<&mut Self, Error> {
+        self.dirty_suffix = CString::new(suffix)?;
         self.raw.dirty_suffix = self.dirty_suffix.as_ptr();
-        self
+        Ok(self)
     }
 }
 
@@ -200,9 +200,19 @@ mod tests {
     }
 
     #[test]
-    #[should_panic]
     fn invalid_describe_format_options_dirty_suffix() {
         let mut options = crate::DescribeFormatOptions::new();
-        options.dirty_suffix("abc\x00xyz");
+        let result = match options.dirty_suffix("abc\x00xyz") {
+            Ok(_) => panic!("Expected an error"),
+            Err(e) => e,
+        };
+        assert_eq!(
+            crate::Error::new(
+                crate::ErrorCode::GenericError,
+                crate::ErrorClass::None,
+                "data contained a nul byte that could not be represented as a string"
+            ),
+            result
+        );
     }
 }
