@@ -1993,4 +1993,11 @@ Binary files /dev/null and b/binary.pdf differ
             );
         }
     }
+
+    #[test]
+    #[should_panic]
+    fn invalid_diff_options_old_prefix() {
+        let mut options = DiffOptions::new();
+        options.old_prefix("abc\x00xyz");
+    }
 }
