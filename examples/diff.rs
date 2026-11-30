@@ -200,7 +200,7 @@ fn run(args: &Args) -> Result<(), Error> {
         opts.old_prefix(s)?;
     }
     if let Some(ref s) = args.flag_dst_prefix {
-        opts.new_prefix(s);
+        opts.new_prefix(s)?;
     }
     if let Some("diff-index") = args.flag_format.as_ref().map(|s| &s[..]) {
         opts.id_abbrev(40);

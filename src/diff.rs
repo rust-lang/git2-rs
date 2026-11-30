@@ -887,9 +887,9 @@ impl DiffOptions {
     /// The virtual "directory" to prefix new file names with in hunk headers.
     ///
     /// The default value for this is "b".
-    pub fn new_prefix<T: IntoCString>(&mut self, t: T) -> &mut DiffOptions {
-        self.new_prefix = Some(t.into_c_string().unwrap());
-        self
+    pub fn new_prefix<T: IntoCString>(&mut self, t: T) -> Result<&mut DiffOptions, Error> {
+        self.new_prefix = Some(t.into_c_string()?);
+        Ok(self)
     }
 
     /// Add to the array of paths/fnmatch patterns to constrain the diff.
@@ -2012,9 +2012,19 @@ Binary files /dev/null and b/binary.pdf differ
     }
 
     #[test]
-    #[should_panic]
     fn invalid_diff_options_new_prefix() {
         let mut options = DiffOptions::new();
-        options.new_prefix("abc\x00xyz");
+        let result = match options.new_prefix("abc\x00xyz") {
+            Ok(_) => panic!("Expected an error"),
+            Err(e) => e,
+        };
+        assert_eq!(
+            crate::Error::new(
+                crate::ErrorCode::GenericError,
+                crate::ErrorClass::None,
+                "data contained a nul byte that could not be represented as a string"
+            ),
+            result
+        );
     }
 }
