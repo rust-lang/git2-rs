@@ -430,4 +430,11 @@ mod tests {
             assert!(status.contains(crate::Status::WT_NEW));
         }
     }
+
+    #[test]
+    #[should_panic]
+    fn invalid_status_options_pathspec() {
+        let mut options = StatusOptions::new();
+        options.pathspec("abc\x00xyz");
+    }
 }
