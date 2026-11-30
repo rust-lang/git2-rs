@@ -2010,4 +2010,11 @@ Binary files /dev/null and b/binary.pdf differ
             result
         );
     }
+
+    #[test]
+    #[should_panic]
+    fn invalid_diff_options_new_prefix() {
+        let mut options = DiffOptions::new();
+        options.new_prefix("abc\x00xyz");
+    }
 }
