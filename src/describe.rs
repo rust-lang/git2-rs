@@ -215,4 +215,11 @@ mod tests {
             result
         );
     }
+
+    #[test]
+    #[should_panic]
+    fn invalid_describe_options_pattern() {
+        let mut options = DescribeOptions::new();
+        options.pattern("abc\x00xyz");
+    }
 }
