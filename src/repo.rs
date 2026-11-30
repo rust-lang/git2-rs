@@ -3589,9 +3589,9 @@ impl RepositoryInitOptions {
 
     /// If set, this will be used to initialize the "description" file in the
     /// repository instead of using the template content.
-    pub fn description(&mut self, desc: &str) -> &mut RepositoryInitOptions {
-        self.description = Some(CString::new(desc).unwrap());
-        self
+    pub fn description(&mut self, desc: &str) -> Result<&mut RepositoryInitOptions, Error> {
+        self.description = Some(CString::new(desc)?);
+        Ok(self)
     }
 
     /// When the `external_template` option is set, this is the first location
@@ -5071,9 +5071,19 @@ Committer Name <committer.proper@email> <committer@email>"#,
     }
 
     #[test]
-    #[should_panic]
     fn invalid_repository_init_options_description() {
         let mut options = RepositoryInitOptions::new();
-        options.description("abc\x00xyz");
+        let result = match options.description("abc\x00xyz") {
+            Ok(_) => panic!("Expected an error"),
+            Err(e) => e,
+        };
+        assert_eq!(
+            crate::Error::new(
+                crate::ErrorCode::GenericError,
+                crate::ErrorClass::None,
+                "data contained a nul byte that could not be represented as a string"
+            ),
+            result
+        );
     }
 }
