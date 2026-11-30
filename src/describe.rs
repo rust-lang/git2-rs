@@ -198,4 +198,11 @@ mod tests {
         let d = t!(obj.describe(&DescribeOptions::new()));
         assert_eq!(t!(d.format(None)), "foo");
     }
+
+    #[test]
+    #[should_panic]
+    fn invalid_describe_format_options_dirty_suffix() {
+        let mut options = crate::DescribeFormatOptions::new();
+        options.dirty_suffix("abc\x00xyz");
+    }
 }
