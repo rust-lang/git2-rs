@@ -5,6 +5,8 @@
 
 ### Added
 
+- Added `RepositoryInitOptions::ref_format()` to select ref storage format for new repositories.
+  [#1360](https://github.com/rust-lang/git2-rs/pull/1360)
 - Added `Config::create_from_str()` for building an in-memory configuration from a string.
   [#1249](https://github.com/rust-lang/git2-rs/pull/1249)
 - `Branch` now implements `PartialEq`, `Eq`, `PartialOrd`, and `Ord`,
