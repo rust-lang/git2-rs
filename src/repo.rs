@@ -3617,9 +3617,9 @@ impl RepositoryInitOptions {
 
     /// If set, then after the rest of the repository initialization is
     /// completed an `origin` remote will be added pointing to this URL.
-    pub fn origin_url(&mut self, url: &str) -> &mut RepositoryInitOptions {
-        self.origin_url = Some(CString::new(url).unwrap());
-        self
+    pub fn origin_url(&mut self, url: &str) -> Result<&mut RepositoryInitOptions, Error> {
+        self.origin_url = Some(CString::new(url)?);
+        Ok(self)
     }
 
     /// Set the object format (hash algorithm) for the repository.
@@ -5122,9 +5122,19 @@ Committer Name <committer.proper@email> <committer@email>"#,
     }
 
     #[test]
-    #[should_panic]
     fn invalid_repository_init_options_origin_url() {
         let mut options = RepositoryInitOptions::new();
-        options.origin_url("abc\x00xyz");
+        let result = match options.origin_url("abc\x00xyz") {
+            Ok(_) => panic!("Expected an error"),
+            Err(e) => e,
+        };
+        assert_eq!(
+            crate::Error::new(
+                crate::ErrorCode::GenericError,
+                crate::ErrorClass::None,
+                "data contained a nul byte that could not be represented as a string"
+            ),
+            result
+        );
     }
 }
