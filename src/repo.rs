@@ -5052,4 +5052,11 @@ Committer Name <committer.proper@email> <committer@email>"#,
             str_invalid_result
         );
     }
+
+    #[test]
+    #[should_panic]
+    fn invalid_repository_init_options_workdir_path() {
+        let mut options = RepositoryInitOptions::new();
+        options.workdir_path(Path::new("abc\x00xyz"));
+    }
 }
