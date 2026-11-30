@@ -4424,7 +4424,7 @@ mod tests {
         opts.ancestor_label("ancestor")
             .expect("valid ancestor label");
         opts.our_label("ours").expect("valid our label");
-        opts.their_label("theirs");
+        opts.their_label("theirs").expect("valid their label");
         opts.style_diff3(true);
         let merge_file_result = repo
             .merge_file_from_index(&base, &ours, &theirs, Some(&mut opts))

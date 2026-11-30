@@ -263,8 +263,8 @@ impl MergeFileOptions {
 
     /// Label for their file side of the conflict which will be prepended to labels
     /// in merge files.
-    pub fn their_label<T: IntoCString>(&mut self, t: T) -> &mut MergeFileOptions {
-        self.their_label = Some(t.into_c_string().unwrap());
+    pub fn their_label<T: IntoCString>(&mut self, t: T) -> Result<&mut MergeFileOptions, Error> {
+        self.their_label = Some(t.into_c_string()?);
 
         self.raw.their_label = self
             .their_label
@@ -272,7 +272,7 @@ impl MergeFileOptions {
             .map(|s| s.as_ptr())
             .unwrap_or(ptr::null());
 
-        self
+        Ok(self)
     }
 
     /// Specify a side to favor for resolving conflicts
@@ -553,7 +553,7 @@ mod tests {
         opts.ancestor_label("ancestor")
             .expect("valid ancestor label");
         opts.our_label("ours").expect("valid our label");
-        opts.their_label("theirs");
+        opts.their_label("theirs").expect("valid their label");
         opts.style_diff3(true);
         let merge_file_result = crate::merge_file(&base, &ours, &theirs, Some(&mut opts)).unwrap();
 
@@ -631,9 +631,19 @@ bar
     }
 
     #[test]
-    #[should_panic]
     fn invalid_merge_file_options_their_label() {
         let mut options = MergeFileOptions::new();
-        options.their_label("abc\x00xyz");
+        let result = match options.their_label("abc\x00xyz") {
+            Ok(_) => panic!("Expected an error"),
+            Err(e) => e,
+        };
+        assert_eq!(
+            crate::Error::new(
+                crate::ErrorCode::GenericError,
+                crate::ErrorClass::None,
+                "data contained a nul byte that could not be represented as a string"
+            ),
+            result
+        );
     }
 }
