@@ -621,13 +621,13 @@ impl<'cb> FetchOptions<'cb> {
     }
 
     /// Set extra headers for this fetch operation.
-    pub fn custom_headers(&mut self, custom_headers: &[&str]) -> &mut Self {
+    pub fn custom_headers(&mut self, custom_headers: &[&str]) -> Result<&mut Self, Error> {
         self.custom_headers = custom_headers
             .iter()
-            .map(|&s| CString::new(s).unwrap())
-            .collect();
+            .map(|&s| CString::new(s))
+            .collect::<Result<Vec<_>, _>>()?;
         self.custom_headers_ptrs = self.custom_headers.iter().map(|s| s.as_ptr()).collect();
-        self
+        Ok(self)
     }
 }
 
@@ -1218,9 +1218,19 @@ mod tests {
     }
 
     #[test]
-    #[should_panic]
     fn invalid_fetch_options_custom_headers() {
         let mut options = FetchOptions::new();
-        options.custom_headers(&["abc\x00xyz"]);
+        let result = match options.custom_headers(&["abc\x00xyz"]) {
+            Ok(_) => panic!("Expected an error"),
+            Err(e) => e,
+        };
+        assert_eq!(
+            crate::Error::new(
+                crate::ErrorCode::GenericError,
+                crate::ErrorClass::None,
+                "data contained a nul byte that could not be represented as a string"
+            ),
+            result
+        );
     }
 }
