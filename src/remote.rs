@@ -1233,4 +1233,11 @@ mod tests {
             result
         );
     }
+
+    #[test]
+    #[should_panic]
+    fn invalid_push_options_custom_headers() {
+        let mut options = PushOptions::new();
+        options.custom_headers(&["abc\x00xyz"]);
+    }
 }
