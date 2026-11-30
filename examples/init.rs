@@ -59,7 +59,7 @@ fn run(args: &Args) -> Result<(), Error> {
         let mut opts = RepositoryInitOptions::new();
         opts.bare(args.flag_bare);
         if let Some(ref s) = args.flag_template {
-            opts.template_path(Path::new(s));
+            opts.template_path(Path::new(s))?;
         }
 
         // If you specified a separate git directory, then initialize

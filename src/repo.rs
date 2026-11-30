@@ -3599,10 +3599,10 @@ impl RepositoryInitOptions {
     ///
     /// If this is not configured, then the default locations will be searched
     /// instead.
-    pub fn template_path(&mut self, path: &Path) -> &mut RepositoryInitOptions {
+    pub fn template_path(&mut self, path: &Path) -> Result<&mut RepositoryInitOptions, Error> {
         // Normal file path OK (does not need Windows conversion).
-        self.template_path = Some(path.into_c_string().unwrap());
-        self
+        self.template_path = Some(path.into_c_string()?);
+        Ok(self)
     }
 
     /// The name of the head to point HEAD at.
@@ -5088,9 +5088,19 @@ Committer Name <committer.proper@email> <committer@email>"#,
     }
 
     #[test]
-    #[should_panic]
     fn invalid_repository_init_options_template_path() {
         let mut options = RepositoryInitOptions::new();
-        options.template_path(Path::new("abc\x00xyz"));
+        let result = match options.template_path(Path::new("abc\x00xyz")) {
+            Ok(_) => panic!("Expected an error"),
+            Err(e) => e,
+        };
+        assert_eq!(
+            crate::Error::new(
+                crate::ErrorCode::GenericError,
+                crate::ErrorClass::None,
+                "data contained a nul byte that could not be represented as a string"
+            ),
+            result
+        );
     }
 }
