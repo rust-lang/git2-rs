@@ -594,4 +594,11 @@ bar
         let expected: &[u8] = &[];
         assert_eq!(expected, result.content());
     }
+
+    #[test]
+    #[should_panic]
+    fn invalid_merge_file_options_ancestor_label() {
+        let mut options = MergeFileOptions::new();
+        options.ancestor_label("abc\x00xyz");
+    }
 }
