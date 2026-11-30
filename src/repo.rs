@@ -4423,7 +4423,7 @@ mod tests {
         let mut opts = MergeFileOptions::new();
         opts.ancestor_label("ancestor")
             .expect("valid ancestor label");
-        opts.our_label("ours");
+        opts.our_label("ours").expect("valid our label");
         opts.their_label("theirs");
         opts.style_diff3(true);
         let merge_file_result = repo
