@@ -731,17 +731,20 @@ impl<'cb> PushOptions<'cb> {
     }
 
     /// Set "push options" to deliver to the remote.
-    pub fn remote_push_options(&mut self, remote_push_options: &[&str]) -> &mut Self {
+    pub fn remote_push_options(
+        &mut self,
+        remote_push_options: &[&str],
+    ) -> Result<&mut Self, Error> {
         self.remote_push_options = remote_push_options
             .iter()
-            .map(|&s| CString::new(s).unwrap())
-            .collect();
+            .map(|&s| CString::new(s))
+            .collect::<Result<Vec<_>, _>>()?;
         self.remote_push_options_ptrs = self
             .remote_push_options
             .iter()
             .map(|s| s.as_ptr())
             .collect();
-        self
+        Ok(self)
     }
 }
 
@@ -1252,9 +1255,19 @@ mod tests {
     }
 
     #[test]
-    #[should_panic]
     fn invalid_push_options_remote_push_options() {
         let mut options = PushOptions::new();
-        options.remote_push_options(&["abc\x00xyz"]);
+        let result = match options.remote_push_options(&["abc\x00xyz"]) {
+            Ok(_) => panic!("Expected an error"),
+            Err(e) => e,
+        };
+        assert_eq!(
+            crate::Error::new(
+                crate::ErrorCode::GenericError,
+                crate::ErrorClass::None,
+                "data contained a nul byte that could not be represented as a string"
+            ),
+            result
+        );
     }
 }
