@@ -5103,4 +5103,11 @@ Committer Name <committer.proper@email> <committer@email>"#,
             result
         );
     }
+
+    #[test]
+    #[should_panic]
+    fn invalid_repository_init_options_initial_head() {
+        let mut options = RepositoryInitOptions::new();
+        options.initial_head("abc\x00xyz");
+    }
 }
