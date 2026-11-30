@@ -26,6 +26,7 @@ fn reference_formats_roundtrip() {
             directory.path(),
             RepositoryInitOptions::new()
                 .initial_head("main")
+                .expect("valid initial head")
                 .ref_format(format),
         )
         .unwrap();

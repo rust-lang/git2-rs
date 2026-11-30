@@ -1061,7 +1061,7 @@ mod tests {
 
         let mut opts = crate::RepositoryInitOptions::new();
         opts.bare(true);
-        opts.initial_head("main");
+        opts.initial_head("main").expect("valid initial head");
         Repository::init_opts(td2.path(), &opts).unwrap();
         // git push
         let mut remote = repo.remote("origin", &url).unwrap();
@@ -1139,7 +1139,7 @@ mod tests {
         let url = crate::test::path2url(td2.path());
         let mut opts = crate::RepositoryInitOptions::new();
         opts.bare(true);
-        opts.initial_head("main");
+        opts.initial_head("main").expect("valid initial head");
         let remote_repo = Repository::init_opts(td2.path(), &opts).unwrap();
 
         // reject pushing a branch

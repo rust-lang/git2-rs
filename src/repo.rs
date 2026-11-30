@@ -3610,9 +3610,9 @@ impl RepositoryInitOptions {
     /// If not configured, this will be taken from your git configuration.
     /// If this begins with `refs/` it will be used verbatim;
     /// otherwise `refs/heads/` will be prefixed
-    pub fn initial_head(&mut self, head: &str) -> &mut RepositoryInitOptions {
-        self.initial_head = Some(CString::new(head).unwrap());
-        self
+    pub fn initial_head(&mut self, head: &str) -> Result<&mut RepositoryInitOptions, Error> {
+        self.initial_head = Some(CString::new(head)?);
+        Ok(self)
     }
 
     /// If set, then after the rest of the repository initialization is
@@ -5105,9 +5105,19 @@ Committer Name <committer.proper@email> <committer@email>"#,
     }
 
     #[test]
-    #[should_panic]
     fn invalid_repository_init_options_initial_head() {
         let mut options = RepositoryInitOptions::new();
-        options.initial_head("abc\x00xyz");
+        let result = match options.initial_head("abc\x00xyz") {
+            Ok(_) => panic!("Expected an error"),
+            Err(e) => e,
+        };
+        assert_eq!(
+            crate::Error::new(
+                crate::ErrorCode::GenericError,
+                crate::ErrorClass::None,
+                "data contained a nul byte that could not be represented as a string"
+            ),
+            result
+        );
     }
 }

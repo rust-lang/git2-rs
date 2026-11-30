@@ -805,7 +805,7 @@ mod tests {
 
         {
             let mut opts = crate::RepositoryInitOptions::new();
-            opts.initial_head("main");
+            opts.initial_head("main").expect("valid initial head");
             let repo = Repository::init_opts(td.path(), &opts).unwrap();
 
             let mut config = repo.config().unwrap();
