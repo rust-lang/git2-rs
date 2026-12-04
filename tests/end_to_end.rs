@@ -24,7 +24,7 @@ fn non_utf8_branch() {
     let path = td.path();
     {
         let mut opts = RepositoryInitOptions::new();
-        opts.initial_head("main");
+        opts.initial_head("main").expect("valid initial head");
         let repo = Repository::init_opts(path, &opts).unwrap();
 
         let mut config = repo.config().unwrap();
@@ -167,7 +167,7 @@ fn stash_length() {
     let path = td.path();
 
     let mut opts = RepositoryInitOptions::new();
-    opts.initial_head("main");
+    opts.initial_head("main").expect("valid initial head");
     let mut repo = Repository::init_opts(path, &opts).unwrap();
 
     // Read snapshots through a separate handle so they can span mutable stash operations.
@@ -237,7 +237,7 @@ fn branch_name_on_init() {
         let path = td.path();
 
         let mut opts = RepositoryInitOptions::new();
-        opts.initial_head("main");
+        opts.initial_head("main").expect("valid initial head");
         let repo = Repository::init_opts(path, &opts).unwrap();
 
         let head_ref = repo.find_reference("HEAD").unwrap();
@@ -253,7 +253,8 @@ fn branch_name_on_init() {
         let path = td.path();
 
         let mut opts = RepositoryInitOptions::new();
-        opts.initial_head("somerandombranchnamehere");
+        opts.initial_head("somerandombranchnamehere")
+            .expect("valid initial head");
         let repo = Repository::init_opts(path, &opts).unwrap();
 
         let head_ref = repo.find_reference("HEAD").unwrap();
@@ -271,7 +272,7 @@ fn repo_status() {
     let path = td.path();
 
     let mut opts = RepositoryInitOptions::new();
-    opts.initial_head("main");
+    opts.initial_head("main").expect("valid initial head");
     let repo = Repository::init_opts(path, &opts).unwrap();
 
     let mut config = repo.config().unwrap();
@@ -414,7 +415,7 @@ fn repo_status_clean() {
     let path = td.path();
 
     let mut opts = RepositoryInitOptions::new();
-    opts.initial_head("main");
+    opts.initial_head("main").expect("valid initial head");
     let repo = Repository::init_opts(path, &opts).unwrap();
 
     let mut config = repo.config().unwrap();

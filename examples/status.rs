@@ -95,7 +95,7 @@ fn run(args: &Args) -> Result<(), Error> {
     }
     opts.include_untracked(!args.flag_ignored);
     for spec in &args.arg_spec {
-        opts.pathspec(spec);
+        opts.pathspec(spec)?;
     }
 
     loop {

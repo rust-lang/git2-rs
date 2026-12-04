@@ -46,7 +46,7 @@ fn run(args: &Args) -> Result<(), git2::Error> {
         };
 
         let mut diff_opts = DiffOptions::new();
-        diff_opts.pathspec(args.path.clone());
+        diff_opts.pathspec(args.path.clone())?;
 
         let diff =
             repo.diff_tree_to_tree(parent_tree.as_ref(), Some(&tree), Some(&mut diff_opts))?;

@@ -621,13 +621,13 @@ impl<'cb> FetchOptions<'cb> {
     }
 
     /// Set extra headers for this fetch operation.
-    pub fn custom_headers(&mut self, custom_headers: &[&str]) -> &mut Self {
+    pub fn custom_headers(&mut self, custom_headers: &[&str]) -> Result<&mut Self, Error> {
         self.custom_headers = custom_headers
             .iter()
-            .map(|&s| CString::new(s).unwrap())
-            .collect();
+            .map(|&s| CString::new(s))
+            .collect::<Result<Vec<_>, _>>()?;
         self.custom_headers_ptrs = self.custom_headers.iter().map(|s| s.as_ptr()).collect();
-        self
+        Ok(self)
     }
 }
 
@@ -721,27 +721,30 @@ impl<'cb> PushOptions<'cb> {
     }
 
     /// Set extra headers for this push operation.
-    pub fn custom_headers(&mut self, custom_headers: &[&str]) -> &mut Self {
+    pub fn custom_headers(&mut self, custom_headers: &[&str]) -> Result<&mut Self, Error> {
         self.custom_headers = custom_headers
             .iter()
-            .map(|&s| CString::new(s).unwrap())
-            .collect();
+            .map(|&s| CString::new(s))
+            .collect::<Result<Vec<_>, _>>()?;
         self.custom_headers_ptrs = self.custom_headers.iter().map(|s| s.as_ptr()).collect();
-        self
+        Ok(self)
     }
 
     /// Set "push options" to deliver to the remote.
-    pub fn remote_push_options(&mut self, remote_push_options: &[&str]) -> &mut Self {
+    pub fn remote_push_options(
+        &mut self,
+        remote_push_options: &[&str],
+    ) -> Result<&mut Self, Error> {
         self.remote_push_options = remote_push_options
             .iter()
-            .map(|&s| CString::new(s).unwrap())
-            .collect();
+            .map(|&s| CString::new(s))
+            .collect::<Result<Vec<_>, _>>()?;
         self.remote_push_options_ptrs = self
             .remote_push_options
             .iter()
             .map(|s| s.as_ptr())
             .collect();
-        self
+        Ok(self)
     }
 }
 
@@ -1058,7 +1061,7 @@ mod tests {
 
         let mut opts = crate::RepositoryInitOptions::new();
         opts.bare(true);
-        opts.initial_head("main");
+        opts.initial_head("main").expect("valid initial head");
         Repository::init_opts(td2.path(), &opts).unwrap();
         // git push
         let mut remote = repo.remote("origin", &url).unwrap();
@@ -1136,7 +1139,7 @@ mod tests {
         let url = crate::test::path2url(td2.path());
         let mut opts = crate::RepositoryInitOptions::new();
         opts.bare(true);
-        opts.initial_head("main");
+        opts.initial_head("main").expect("valid initial head");
         let remote_repo = Repository::init_opts(td2.path(), &opts).unwrap();
 
         // reject pushing a branch
@@ -1215,5 +1218,56 @@ mod tests {
         assert!(updated);
         assert_eq!(flag, 7);
         assert_eq!(remote_repo.branches(None).unwrap().count(), 3);
+    }
+
+    #[test]
+    fn invalid_fetch_options_custom_headers() {
+        let mut options = FetchOptions::new();
+        let result = match options.custom_headers(&["abc\x00xyz"]) {
+            Ok(_) => panic!("Expected an error"),
+            Err(e) => e,
+        };
+        assert_eq!(
+            crate::Error::new(
+                crate::ErrorCode::GenericError,
+                crate::ErrorClass::None,
+                "data contained a nul byte that could not be represented as a string"
+            ),
+            result
+        );
+    }
+
+    #[test]
+    fn invalid_push_options_custom_headers() {
+        let mut options = PushOptions::new();
+        let result = match options.custom_headers(&["abc\x00xyz"]) {
+            Ok(_) => panic!("Expected an error"),
+            Err(e) => e,
+        };
+        assert_eq!(
+            crate::Error::new(
+                crate::ErrorCode::GenericError,
+                crate::ErrorClass::None,
+                "data contained a nul byte that could not be represented as a string"
+            ),
+            result
+        );
+    }
+
+    #[test]
+    fn invalid_push_options_remote_push_options() {
+        let mut options = PushOptions::new();
+        let result = match options.remote_push_options(&["abc\x00xyz"]) {
+            Ok(_) => panic!("Expected an error"),
+            Err(e) => e,
+        };
+        assert_eq!(
+            crate::Error::new(
+                crate::ErrorCode::GenericError,
+                crate::ErrorClass::None,
+                "data contained a nul byte that could not be represented as a string"
+            ),
+            result
+        );
     }
 }

@@ -3581,17 +3581,17 @@ impl RepositoryInitOptions {
     /// If this is a relative path it will be evaluated relative to the repo
     /// path. If this is not the "natural" working directory, a .git gitlink
     /// file will be created here linking to the repo path.
-    pub fn workdir_path(&mut self, path: &Path) -> &mut RepositoryInitOptions {
+    pub fn workdir_path(&mut self, path: &Path) -> Result<&mut RepositoryInitOptions, Error> {
         // Normal file path OK (does not need Windows conversion).
-        self.workdir_path = Some(path.into_c_string().unwrap());
-        self
+        self.workdir_path = Some(path.into_c_string()?);
+        Ok(self)
     }
 
     /// If set, this will be used to initialize the "description" file in the
     /// repository instead of using the template content.
-    pub fn description(&mut self, desc: &str) -> &mut RepositoryInitOptions {
-        self.description = Some(CString::new(desc).unwrap());
-        self
+    pub fn description(&mut self, desc: &str) -> Result<&mut RepositoryInitOptions, Error> {
+        self.description = Some(CString::new(desc)?);
+        Ok(self)
     }
 
     /// When the `external_template` option is set, this is the first location
@@ -3599,10 +3599,10 @@ impl RepositoryInitOptions {
     ///
     /// If this is not configured, then the default locations will be searched
     /// instead.
-    pub fn template_path(&mut self, path: &Path) -> &mut RepositoryInitOptions {
+    pub fn template_path(&mut self, path: &Path) -> Result<&mut RepositoryInitOptions, Error> {
         // Normal file path OK (does not need Windows conversion).
-        self.template_path = Some(path.into_c_string().unwrap());
-        self
+        self.template_path = Some(path.into_c_string()?);
+        Ok(self)
     }
 
     /// The name of the head to point HEAD at.
@@ -3610,16 +3610,16 @@ impl RepositoryInitOptions {
     /// If not configured, this will be taken from your git configuration.
     /// If this begins with `refs/` it will be used verbatim;
     /// otherwise `refs/heads/` will be prefixed
-    pub fn initial_head(&mut self, head: &str) -> &mut RepositoryInitOptions {
-        self.initial_head = Some(CString::new(head).unwrap());
-        self
+    pub fn initial_head(&mut self, head: &str) -> Result<&mut RepositoryInitOptions, Error> {
+        self.initial_head = Some(CString::new(head)?);
+        Ok(self)
     }
 
     /// If set, then after the rest of the repository initialization is
     /// completed an `origin` remote will be added pointing to this URL.
-    pub fn origin_url(&mut self, url: &str) -> &mut RepositoryInitOptions {
-        self.origin_url = Some(CString::new(url).unwrap());
-        self
+    pub fn origin_url(&mut self, url: &str) -> Result<&mut RepositoryInitOptions, Error> {
+        self.origin_url = Some(CString::new(url)?);
+        Ok(self)
     }
 
     /// Set the object format (hash algorithm) for the repository.
@@ -3752,7 +3752,7 @@ mod tests {
         let workdir = td.path().join("workdir");
 
         let mut opts = crate::RepositoryInitOptions::new();
-        opts.workdir_path(&workdir);
+        opts.workdir_path(&workdir).expect("valid workdir path");
         let repo = Repository::init_opts(&gitdir, &opts).unwrap();
         assert!(!repo.is_bare());
         assert!(repo.path().ends_with("gitdir"));
@@ -4421,9 +4421,10 @@ mod tests {
         let theirs = index.get_path(file_path, 3).unwrap();
 
         let mut opts = MergeFileOptions::new();
-        opts.ancestor_label("ancestor");
-        opts.our_label("ours");
-        opts.their_label("theirs");
+        opts.ancestor_label("ancestor")
+            .expect("valid ancestor label");
+        opts.our_label("ours").expect("valid our label");
+        opts.their_label("theirs").expect("valid their label");
         opts.style_diff3(true);
         let merge_file_result = repo
             .merge_file_from_index(&base, &ours, &theirs, Some(&mut opts))
@@ -5049,6 +5050,91 @@ Committer Name <committer.proper@email> <committer@email>"#,
                 "invalid utf-8 sequence of 1 bytes from index 4"
             )),
             str_invalid_result
+        );
+    }
+
+    #[test]
+    fn invalid_repository_init_options_workdir_path() {
+        let mut options = RepositoryInitOptions::new();
+        let result = match options.workdir_path(Path::new("abc\x00xyz")) {
+            Ok(_) => panic!("Expected an error"),
+            Err(e) => e,
+        };
+        assert_eq!(
+            crate::Error::new(
+                crate::ErrorCode::GenericError,
+                crate::ErrorClass::None,
+                "data contained a nul byte that could not be represented as a string"
+            ),
+            result
+        );
+    }
+
+    #[test]
+    fn invalid_repository_init_options_description() {
+        let mut options = RepositoryInitOptions::new();
+        let result = match options.description("abc\x00xyz") {
+            Ok(_) => panic!("Expected an error"),
+            Err(e) => e,
+        };
+        assert_eq!(
+            crate::Error::new(
+                crate::ErrorCode::GenericError,
+                crate::ErrorClass::None,
+                "data contained a nul byte that could not be represented as a string"
+            ),
+            result
+        );
+    }
+
+    #[test]
+    fn invalid_repository_init_options_template_path() {
+        let mut options = RepositoryInitOptions::new();
+        let result = match options.template_path(Path::new("abc\x00xyz")) {
+            Ok(_) => panic!("Expected an error"),
+            Err(e) => e,
+        };
+        assert_eq!(
+            crate::Error::new(
+                crate::ErrorCode::GenericError,
+                crate::ErrorClass::None,
+                "data contained a nul byte that could not be represented as a string"
+            ),
+            result
+        );
+    }
+
+    #[test]
+    fn invalid_repository_init_options_initial_head() {
+        let mut options = RepositoryInitOptions::new();
+        let result = match options.initial_head("abc\x00xyz") {
+            Ok(_) => panic!("Expected an error"),
+            Err(e) => e,
+        };
+        assert_eq!(
+            crate::Error::new(
+                crate::ErrorCode::GenericError,
+                crate::ErrorClass::None,
+                "data contained a nul byte that could not be represented as a string"
+            ),
+            result
+        );
+    }
+
+    #[test]
+    fn invalid_repository_init_options_origin_url() {
+        let mut options = RepositoryInitOptions::new();
+        let result = match options.origin_url("abc\x00xyz") {
+            Ok(_) => panic!("Expected an error"),
+            Err(e) => e,
+        };
+        assert_eq!(
+            crate::Error::new(
+                crate::ErrorCode::GenericError,
+                crate::ErrorClass::None,
+                "data contained a nul byte that could not be represented as a string"
+            ),
+            result
         );
     }
 }

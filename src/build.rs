@@ -494,11 +494,11 @@ impl<'cb> CheckoutBuilder<'cb> {
     /// only these specified paths are checked out.
     ///
     /// [pathspec]: https://git-scm.com/docs/gitglossary.html#Documentation/gitglossary.txt-aiddefpathspecapathspec
-    pub fn path<T: IntoCString>(&mut self, path: T) -> &mut CheckoutBuilder<'cb> {
-        let path = util::cstring_to_repo_path(path).unwrap();
+    pub fn path<T: IntoCString>(&mut self, path: T) -> Result<&mut CheckoutBuilder<'cb>, Error> {
+        let path = util::cstring_to_repo_path(path)?;
         self.path_ptrs.push(path.as_ptr());
         self.paths.push(path);
-        self
+        Ok(self)
     }
 
     /// Set the directory to check out to
@@ -509,21 +509,21 @@ impl<'cb> CheckoutBuilder<'cb> {
     }
 
     /// The name of the common ancestor side of conflicts
-    pub fn ancestor_label(&mut self, label: &str) -> &mut CheckoutBuilder<'cb> {
-        self.ancestor_label = Some(CString::new(label).unwrap());
-        self
+    pub fn ancestor_label(&mut self, label: &str) -> Result<&mut CheckoutBuilder<'cb>, Error> {
+        self.ancestor_label = Some(CString::new(label)?);
+        Ok(self)
     }
 
     /// The name of the common our side of conflicts
-    pub fn our_label(&mut self, label: &str) -> &mut CheckoutBuilder<'cb> {
-        self.our_label = Some(CString::new(label).unwrap());
-        self
+    pub fn our_label(&mut self, label: &str) -> Result<&mut CheckoutBuilder<'cb>, Error> {
+        self.our_label = Some(CString::new(label)?);
+        Ok(self)
     }
 
     /// The name of the common their side of conflicts
-    pub fn their_label(&mut self, label: &str) -> &mut CheckoutBuilder<'cb> {
-        self.their_label = Some(CString::new(label).unwrap());
-        self
+    pub fn their_label(&mut self, label: &str) -> Result<&mut CheckoutBuilder<'cb>, Error> {
+        self.their_label = Some(CString::new(label)?);
+        Ok(self)
     }
 
     /// Set a callback to receive notifications of checkout progress.
@@ -689,8 +689,8 @@ impl TreeUpdateBuilder {
     }
 
     /// Add an update removing the specified `path` from a tree.
-    pub fn remove<T: IntoCString>(&mut self, path: T) -> &mut Self {
-        let path = util::cstring_to_repo_path(path).unwrap();
+    pub fn remove<T: IntoCString>(&mut self, path: T) -> Result<&mut Self, Error> {
+        let path = util::cstring_to_repo_path(path)?;
         let path_ptr = path.as_ptr();
         self.paths.push(path);
         self.updates.push(raw::git_tree_update {
@@ -699,7 +699,7 @@ impl TreeUpdateBuilder {
             filemode: raw::GIT_FILEMODE_UNREADABLE,
             path: path_ptr,
         });
-        self
+        Ok(self)
     }
 
     /// Add an update setting the specified `path` to a specific Oid, whether it currently exists
@@ -707,8 +707,13 @@ impl TreeUpdateBuilder {
     ///
     /// Note that libgit2 does not support an upsert of a previously removed path, or an upsert
     /// that changes the type of an object (such as from tree to blob or vice versa).
-    pub fn upsert<T: IntoCString>(&mut self, path: T, id: Oid, filemode: FileMode) -> &mut Self {
-        let path = util::cstring_to_repo_path(path).unwrap();
+    pub fn upsert<T: IntoCString>(
+        &mut self,
+        path: T,
+        id: Oid,
+        filemode: FileMode,
+    ) -> Result<&mut Self, Error> {
+        let path = util::cstring_to_repo_path(path)?;
         let path_ptr = path.as_ptr();
         self.paths.push(path);
         self.updates.push(raw::git_tree_update {
@@ -717,7 +722,7 @@ impl TreeUpdateBuilder {
             filemode: u32::from(filemode) as raw::git_filemode_t,
             path: path_ptr,
         });
-        self
+        Ok(self)
     }
 
     /// Create a new tree from the specified baseline and this series of updates.
@@ -782,7 +787,9 @@ mod tests {
         let foo_id = tree.get_name("foo").unwrap().id();
         let tree2_id = t!(TreeUpdateBuilder::new()
             .remove("foo")
+            .expect("foo is a valid path")
             .upsert("bar/baz", foo_id, FileMode::Blob)
+            .expect("bar/baz is a valid path")
             .create_updated(&repo, &tree));
         let tree2 = t!(repo.find_tree(tree2_id));
         assert!(tree2.get_name("foo").is_none());
@@ -798,7 +805,7 @@ mod tests {
 
         {
             let mut opts = crate::RepositoryInitOptions::new();
-            opts.initial_head("main");
+            opts.initial_head("main").expect("valid initial head");
             let repo = Repository::init_opts(td.path(), &opts).unwrap();
 
             let mut config = repo.config().unwrap();
@@ -845,6 +852,109 @@ mod tests {
         let mut builder = RepoBuilder::new();
         // Cannot use unwrap_err() because StashSaveOptions does not implement Debug
         let result = match builder.branch("abc\x00xyz") {
+            Ok(_) => panic!("Expected an error"),
+            Err(e) => e,
+        };
+        assert_eq!(
+            crate::Error::new(
+                crate::ErrorCode::GenericError,
+                crate::ErrorClass::None,
+                "data contained a nul byte that could not be represented as a string"
+            ),
+            result
+        );
+    }
+
+    #[test]
+    fn invalid_checkout_builder_path() {
+        let mut builder = CheckoutBuilder::new();
+        // Cannot use unwrap_err() because CheckoutBuilder does not implement Debug
+        let result = match builder.path("abc\x00xyz") {
+            Ok(_) => panic!("Expected an error"),
+            Err(e) => e,
+        };
+        assert_eq!(
+            crate::Error::new(
+                crate::ErrorCode::GenericError,
+                crate::ErrorClass::None,
+                "data contained a nul byte that could not be represented as a string"
+            ),
+            result
+        );
+    }
+
+    #[test]
+    fn invalid_checkout_builder_ancestor_label() {
+        let mut builder = CheckoutBuilder::new();
+        let result = match builder.ancestor_label("abc\x00xyz") {
+            Ok(_) => panic!("Expected an error"),
+            Err(e) => e,
+        };
+        assert_eq!(
+            crate::Error::new(
+                crate::ErrorCode::GenericError,
+                crate::ErrorClass::None,
+                "data contained a nul byte that could not be represented as a string"
+            ),
+            result
+        );
+    }
+
+    #[test]
+    fn invalid_checkout_builder_our_label() {
+        let mut builder = CheckoutBuilder::new();
+        let result = match builder.our_label("abc\x00xyz") {
+            Ok(_) => panic!("Expected an error"),
+            Err(e) => e,
+        };
+        assert_eq!(
+            crate::Error::new(
+                crate::ErrorCode::GenericError,
+                crate::ErrorClass::None,
+                "data contained a nul byte that could not be represented as a string"
+            ),
+            result
+        );
+    }
+
+    #[test]
+    fn invalid_checkout_builder_their_label() {
+        let mut builder = CheckoutBuilder::new();
+        let result = match builder.their_label("abc\x00xyz") {
+            Ok(_) => panic!("Expected an error"),
+            Err(e) => e,
+        };
+        assert_eq!(
+            crate::Error::new(
+                crate::ErrorCode::GenericError,
+                crate::ErrorClass::None,
+                "data contained a nul byte that could not be represented as a string"
+            ),
+            result
+        );
+    }
+
+    #[test]
+    fn invalid_tree_update_builder_remove() {
+        let mut builder = TreeUpdateBuilder::new();
+        let result = match builder.remove("abc\x00xyz") {
+            Ok(_) => panic!("Expected an error"),
+            Err(e) => e,
+        };
+        assert_eq!(
+            crate::Error::new(
+                crate::ErrorCode::GenericError,
+                crate::ErrorClass::None,
+                "data contained a nul byte that could not be represented as a string"
+            ),
+            result
+        );
+    }
+
+    #[test]
+    fn invalid_tree_update_builder_upsert() {
+        let mut builder = TreeUpdateBuilder::new();
+        let result = match builder.upsert("abc\x00xyz", crate::Oid::ZERO_SHA1, FileMode::Blob) {
             Ok(_) => panic!("Expected an error"),
             Err(e) => e,
         };

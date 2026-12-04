@@ -95,10 +95,10 @@ impl DescribeFormatOptions {
 
     /// If the workdir is dirty and this is set, this string will be appended to
     /// the description string.
-    pub fn dirty_suffix(&mut self, suffix: &str) -> &mut Self {
-        self.dirty_suffix = CString::new(suffix).unwrap();
+    pub fn dirty_suffix(&mut self, suffix: &str) -> Result<&mut Self, Error> {
+        self.dirty_suffix = CString::new(suffix)?;
         self.raw.dirty_suffix = self.dirty_suffix.as_ptr();
-        self
+        Ok(self)
     }
 }
 
@@ -158,10 +158,10 @@ impl DescribeOptions {
     }
 
     #[allow(missing_docs)]
-    pub fn pattern(&mut self, pattern: &str) -> &mut Self {
-        self.pattern = CString::new(pattern).unwrap();
+    pub fn pattern(&mut self, pattern: &str) -> Result<&mut Self, Error> {
+        self.pattern = CString::new(pattern)?;
         self.raw.pattern = self.pattern.as_ptr();
-        self
+        Ok(self)
     }
 }
 
@@ -197,5 +197,39 @@ mod tests {
 
         let d = t!(obj.describe(&DescribeOptions::new()));
         assert_eq!(t!(d.format(None)), "foo");
+    }
+
+    #[test]
+    fn invalid_describe_format_options_dirty_suffix() {
+        let mut options = crate::DescribeFormatOptions::new();
+        let result = match options.dirty_suffix("abc\x00xyz") {
+            Ok(_) => panic!("Expected an error"),
+            Err(e) => e,
+        };
+        assert_eq!(
+            crate::Error::new(
+                crate::ErrorCode::GenericError,
+                crate::ErrorClass::None,
+                "data contained a nul byte that could not be represented as a string"
+            ),
+            result
+        );
+    }
+
+    #[test]
+    fn invalid_describe_options_pattern() {
+        let mut options = DescribeOptions::new();
+        let result = match options.pattern("abc\x00xyz") {
+            Ok(_) => panic!("Expected an error"),
+            Err(e) => e,
+        };
+        assert_eq!(
+            crate::Error::new(
+                crate::ErrorCode::GenericError,
+                crate::ErrorClass::None,
+                "data contained a nul byte that could not be represented as a string"
+            ),
+            result
+        );
     }
 }

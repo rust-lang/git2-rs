@@ -93,9 +93,9 @@ impl EmailCreateOptions {
     /// then only the patch numbers will be shown in the prefix.
     /// If the subject_prefix is empty and patch numbers are not being shown,
     /// the prefix will be omitted entirely.
-    pub fn subject_prefix<T: IntoCString>(&mut self, t: T) -> &mut Self {
-        self.subject_prefix = Some(t.into_c_string().unwrap());
-        self
+    pub fn subject_prefix<T: IntoCString>(&mut self, t: T) -> Result<&mut Self, Error> {
+        self.subject_prefix = Some(t.into_c_string()?);
+        Ok(self)
     }
 
     /// Set the starting patch number; this cannot be 0.
@@ -180,5 +180,27 @@ impl Email {
             ));
         }
         Ok(Self { buf })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::EmailCreateOptions;
+
+    #[test]
+    fn invalid_email_create_options_subject_prefix() {
+        let mut options = EmailCreateOptions::new();
+        let result = match options.subject_prefix("abc\x00xyz") {
+            Ok(_) => panic!("Expected an error"),
+            Err(e) => e,
+        };
+        assert_eq!(
+            crate::Error::new(
+                crate::ErrorCode::GenericError,
+                crate::ErrorClass::None,
+                "data contained a nul byte that could not be represented as a string"
+            ),
+            result
+        );
     }
 }
