@@ -92,8 +92,10 @@ impl<'repo> PackBuilder<'repo> {
     pub fn write(&mut self, path: &Path, mode: u32) -> Result<(), Error> {
         let path = path.into_c_string()?;
         let progress_cb: raw::git_indexer_progress_cb = Some(write_pack_progress_cb);
-        let progress_payload = Box::new(OdbPackwriterCb { cb: None });
-        let progress_payload_ptr = Box::into_raw(progress_payload);
+        // libgit2 only uses the payload while `git_packbuilder_write` runs, so
+        // it can live on the stack and is dropped on every return path.
+        let mut progress_payload = OdbPackwriterCb { cb: None };
+        let progress_payload_ptr = &mut progress_payload as *mut OdbPackwriterCb<'_>;
 
         unsafe {
             try_call!(raw::git_packbuilder_write(
