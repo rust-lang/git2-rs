@@ -61,12 +61,9 @@ impl From<TreeWalkResult> for i32 {
     }
 }
 
-// On Windows raw::git_treewalk_mode is the same as i32 and the `From` above
-// works for raw::git_treewalk_mode as well
-#[cfg(not(target_env = "msvc"))]
-impl From<TreeWalkResult> for raw::git_treewalk_mode {
-    fn from(val: TreeWalkResult) -> raw::git_treewalk_mode {
-        val as u32
+impl From<TreeWalkMode> for raw::git_treewalk_mode {
+    fn from(val: TreeWalkMode) -> raw::git_treewalk_mode {
+        val as raw::git_treewalk_mode
     }
 }
 
@@ -584,13 +581,11 @@ mod tests {
         assert_eq!(ct, 8);
     }
 
-    // `raw::git_treewalk_mode` is `i32` on MSVC, so the conversion is the
-    // `From<TreeWalkResult> for i32` one there.
     #[test]
     fn tree_walk_mode_into_raw() {
-        let mode: crate::raw::git_treewalk_mode = TreeWalkResult::Ok.into();
+        let mode: crate::raw::git_treewalk_mode = TreeWalkMode::PreOrder.into();
         assert_eq!(mode, crate::raw::GIT_TREEWALK_PRE);
-        let mode: crate::raw::git_treewalk_mode = TreeWalkResult::Skip.into();
+        let mode: crate::raw::git_treewalk_mode = TreeWalkMode::PostOrder.into();
         assert_eq!(mode, crate::raw::GIT_TREEWALK_POST);
     }
 
