@@ -101,10 +101,13 @@
   `git_oid` always has room for a SHA-256 ID and its type,
   and the repository, index, ODB, and diff APIs use `*_ext` variants for object format options.
   [#1363](https://github.com/rust-lang/git2-rs/pull/1363)
-- ❗ `git_object_rawcontent_is_valid` now always takes an object ID type.
-  `git_indexer_new` takes the mode and object database through `git_indexer_options`.
-  `git_odb_backend_pack`, `git_odb_backend_one_pack`, and `git_odb_backend_loose`
-  now always take an options pointer.
+- ❗ Changed the signatures of these bindings to match libgit2 2.0:
+  - `git_indexer_new` takes the mode and object database through `git_indexer_options`
+  - `git_object_rawcontent_is_valid` always takes an object ID type
+  - `git_odb_backend_loose` always takes an options pointer
+  - `git_odb_backend_one_pack` always takes an options pointer
+  - `git_odb_backend_pack` always takes an options pointer
+  <!-- -->
   [#1363](https://github.com/rust-lang/git2-rs/pull/1363)
 - ❗ `git_refdb_backend` has a new `init` callback after `version`.
   [#1363](https://github.com/rust-lang/git2-rs/pull/1363)
