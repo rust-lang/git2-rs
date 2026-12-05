@@ -4,6 +4,9 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+mod verbatim_path;
+use verbatim_path::strip_verbatim_prefix;
+
 /// Tries to use system libgit2 and emits necessary build script instructions.
 fn try_system_libgit2() -> Result<pkg_config::Library, Box<dyn std::error::Error>> {
     let mut cfg = pkg_config::Config::new();
@@ -67,7 +70,7 @@ The build is now aborting. To disable, unset the variable or use `LIBGIT2_NO_VEN
 
     let target = env::var("TARGET").unwrap();
     let windows = target.contains("windows");
-    let dst = PathBuf::from(env::var_os("OUT_DIR").unwrap());
+    let dst = strip_verbatim_prefix(PathBuf::from(env::var_os("OUT_DIR").unwrap()));
     let include = dst.join("include");
     let mut cfg = cc::Build::new();
     fs::create_dir_all(&include).unwrap();
@@ -199,7 +202,7 @@ The build is now aborting. To disable, unset the variable or use `LIBGIT2_NO_VEN
 
     if ssh {
         if let Some(path) = env::var_os("DEP_SSH2_INCLUDE") {
-            cfg.include(path);
+            cfg.include(strip_verbatim_prefix(path.into()));
         }
         features.push_str("#define GIT_SSH 1\n");
         features.push_str("#define GIT_SSH_LIBSSH2 1\n");
@@ -215,7 +218,7 @@ The build is now aborting. To disable, unset the variable or use `LIBGIT2_NO_VEN
         } else {
             features.push_str("#define GIT_HTTPS_OPENSSL 1\n");
             if let Some(path) = env::var_os("DEP_OPENSSL_INCLUDE") {
-                cfg.include(path);
+                cfg.include(strip_verbatim_prefix(path.into()));
             }
         }
     }
@@ -248,7 +251,7 @@ The build is now aborting. To disable, unset the variable or use `LIBGIT2_NO_VEN
     }
 
     if let Some(path) = env::var_os("DEP_Z_INCLUDE") {
-        cfg.include(path);
+        cfg.include(strip_verbatim_prefix(path.into()));
     }
 
     if target.contains("apple") {
