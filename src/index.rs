@@ -3,7 +3,6 @@ use std::marker;
 use std::ops::Range;
 use std::path::Path;
 use std::ptr;
-use std::slice;
 
 use libc::{c_char, c_int, c_uint, c_void, size_t};
 
@@ -829,15 +828,11 @@ impl Binding for IndexEntry {
             path,
         } = raw;
 
-        // libgit2 encodes the length of the path in the lower bits of `flags`,
-        // but if the length exceeds the number of bits then the path is
-        // nul-terminated.
-        let mut pathlen = (flags & raw::GIT_INDEX_ENTRY_NAMEMASK) as usize;
-        if pathlen == raw::GIT_INDEX_ENTRY_NAMEMASK as usize {
-            pathlen = CStr::from_ptr(path).to_bytes().len();
-        }
-
-        let path = slice::from_raw_parts(path as *const u8, pathlen);
+        // libgit2 NUL-terminates the path of an entry it hands out, and sizes it
+        // by the string, not by the length bits of `flags`: an entry read from
+        // an index file keeps `flags` as stored, so those bits can disagree
+        // with the path. Read the string.
+        let path = CStr::from_ptr(path).to_bytes();
 
         IndexEntry {
             dev,
@@ -1079,6 +1074,25 @@ mod tests {
                 )
                 .unwrap();
             assert!(cb_called);
+        }
+    }
+
+    #[test]
+    fn entry_path_ignores_stored_length() {
+        use crate::{raw, Binding};
+        use std::os::raw::c_char;
+
+        // libgit2 keeps `flags` as stored in an index file, but the path it
+        // allocates is exactly as long as the string and is nul-terminated.
+        // The bytes after the nul pad the buffer so that every stored length
+        // below stays in bounds even if it were trusted.
+        let path = b"abc\0padding-padding\0";
+        for stored_len in [0, 3, 4, 12, raw::GIT_INDEX_ENTRY_NAMEMASK] {
+            let mut raw: raw::git_index_entry = unsafe { std::mem::zeroed() };
+            raw.path = path.as_ptr() as *const c_char;
+            raw.flags = stored_len;
+            let entry = unsafe { IndexEntry::from_raw(raw) };
+            assert_eq!(entry.path, b"abc".to_vec(), "stored length {stored_len}");
         }
     }
 }
