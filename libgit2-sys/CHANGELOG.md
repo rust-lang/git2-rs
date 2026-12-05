@@ -18,8 +18,10 @@
   - `GIT_FEATURE_REGEX`
   - `GIT_FEATURE_SHA1`
   - `GIT_FEATURE_SHA256`
+  - `git_filter_list`
   - `git_index_new_ext`
   - `git_index_open_ext`
+  - `git_index_options_init`
   - `git_object_id_from_buffer`
   - `git_object_id_from_file`
   - `git_object_id_options`
@@ -86,6 +88,7 @@
   - `git_tag_create_from_buffer`, replacing `git_tag_create_frombuffer`
   <!-- -->
   [#1325](https://github.com/rust-lang/git2-rs/pull/1325)
+  [#1328](https://github.com/rust-lang/git2-rs/pull/1328)
 
 ### Changed
 
@@ -95,7 +98,12 @@
 - ❗ SHA-256 support is no longer experimental.
   The `unstable-sha256` Cargo feature is removed,
   `git_oid` always has room for a SHA-256 ID and its type,
-  and functions that took an object format under that feature use their new `*_ext` variants instead.
+  and the repository, index, ODB, and diff APIs use `*_ext` variants for object format options.
+  [#1363](https://github.com/rust-lang/git2-rs/pull/1363)
+- ❗ `git_object_rawcontent_is_valid` now always takes an object ID type.
+  `git_indexer_new` takes the mode and object database through `git_indexer_options`.
+  `git_odb_backend_pack`, `git_odb_backend_one_pack`, and `git_odb_backend_loose`
+  now always take an options pointer.
   [#1363](https://github.com/rust-lang/git2-rs/pull/1363)
 - ❗ `git_refdb_backend` has a new `init` callback after `version`.
   [#1363](https://github.com/rust-lang/git2-rs/pull/1363)
