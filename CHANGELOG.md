@@ -41,6 +41,67 @@
   [#1274](https://github.com/rust-lang/git2-rs/pull/1274)
 - ❗ `StringArray` iterators now yield `Result<&str, Error>` instead of `Result<Option<&str>, Error>`.
   [#1266](https://github.com/rust-lang/git2-rs/pull/1266)
+- ❗ These methods now return `Result<&mut Self, Error>`
+  and return an error instead of panicking when the input contains a NUL byte:
+  - `CheckoutBuilder::ancestor_label()`
+  - `CheckoutBuilder::our_label()`
+  - `CheckoutBuilder::path()`
+  - `CheckoutBuilder::their_label()`
+  - `DescribeFormatOptions::dirty_suffix()`
+  - `DescribeOptions::pattern()`
+  - `DiffOptions::new_prefix()`
+  - `DiffOptions::old_prefix()`
+  - `DiffOptions::pathspec()`
+  - `EmailCreateOptions::subject_prefix()`
+  - `FetchOptions::custom_headers()`
+  - `MergeFileInput::path()`
+  - `MergeFileOptions::ancestor_label()`
+  - `MergeFileOptions::our_label()`
+  - `MergeFileOptions::their_label()`
+  - `ProxyOptions::url()`
+  - `PushOptions::custom_headers()`
+  - `PushOptions::remote_push_options()`
+  - `RebaseOptions::rewrite_notes_ref()`
+  - `RepoBuilder::branch()`
+  - `RepositoryInitOptions::description()`
+  - `RepositoryInitOptions::initial_head()`
+  - `RepositoryInitOptions::origin_url()`
+  - `RepositoryInitOptions::template_path()`
+  - `RepositoryInitOptions::workdir_path()`
+  - `StashSaveOptions::pathspec()`
+  - `StatusOptions::pathspec()`
+  - `TreeUpdateBuilder::remove()`
+  - `TreeUpdateBuilder::upsert()`
+  <!-- -->
+  [#1295](https://github.com/rust-lang/git2-rs/pull/1295)
+  [#1296](https://github.com/rust-lang/git2-rs/pull/1296)
+  [#1368](https://github.com/rust-lang/git2-rs/pull/1368)
+- ❗ These methods now require `&mut self`:
+  - `Repository::remove_namespace()`
+  - `Repository::set_namespace()`
+  - `Repository::set_namespace_bytes()`
+  - `Repository::set_workdir()`
+  <!-- -->
+  [#1343](https://github.com/rust-lang/git2-rs/pull/1343)
+  [#1344](https://github.com/rust-lang/git2-rs/pull/1344)
+- ❗ `Diff` no longer implements `Send`.
+  [#1342](https://github.com/rust-lang/git2-rs/pull/1342)
+- ❗ `Reflog<'repo>` now borrows the `Repository` it came from.
+  [#1355](https://github.com/rust-lang/git2-rs/pull/1355)
+- ❗ These constructors now borrow the supplied `Odb` for the indexer's lifetime:
+  - `Indexer::new()`
+  - `Indexer::new_ext()`
+  <!-- -->
+  [#1353](https://github.com/rust-lang/git2-rs/pull/1353)
+- ❗ `OdbWriter::finalize()` now consumes the writer.
+  [#1345](https://github.com/rust-lang/git2-rs/pull/1345)
+- ❗ These functions are now `unsafe`,
+  as callers must ensure that no other thread reads or writes the affected global setting during the call:
+  - `opts::enable_caching()`
+  - `opts::strict_hash_verification()`
+  - `opts::strict_object_creation()`
+  <!-- -->
+  [#1362](https://github.com/rust-lang/git2-rs/pull/1362)
 - ❗ The `Refspec` returned by `Remote::get_refspec()` now borrows the `Remote`
   instead of the `Repository`.
   Holding it past the `Remote` was a use-after-free.
@@ -63,13 +124,20 @@
   - `RepositoryInitOptions::no_dotgit_dir()`, replaced by `RepositoryInitOptions::workdir_path()`
   <!-- -->
   [#1363](https://github.com/rust-lang/git2-rs/pull/1363)
-- `TreeWalkResult` now implements `From` instead of `Into` for its conversions to `i32` and `raw::git_treewalk_mode`.
-  [#1291](https://github.com/rust-lang/git2-rs/pull/1291)
+- The `log` dependency is now optional and enabled by the `cred` Cargo feature.
+  [#1369](https://github.com/rust-lang/git2-rs/pull/1369)
+- `opts::get_extensions()` now includes `refstorage` by default.
+  [#1363](https://github.com/rust-lang/git2-rs/pull/1363)
 - Declared the minimum supported Rust version as 1.87.
   [#1277](https://github.com/rust-lang/git2-rs/pull/1277)
 
 ### Fixed
 
+- Errors from custom transport factories and `SmartSubtransport::close()`
+  now preserve the original error class and message.
+  [#1349](https://github.com/rust-lang/git2-rs/pull/1349)
+- Fixed a memory leak when `Odb::packwriter()` returns an error.
+  [#1364](https://github.com/rust-lang/git2-rs/pull/1364)
 - These functions now return `false`, `None`, or an error instead of panicking
   when a string argument contains a NUL byte:
   - `ObjectType::from_str()`
@@ -128,9 +196,15 @@
   [#1318](https://github.com/rust-lang/git2-rs/pull/1318)
 - Switched to trusted publishing.
   [#1312](https://github.com/rust-lang/git2-rs/pull/1312)
+- Added regression tests for behavior changes in libgit2 2.0.
+  [#1329](https://github.com/rust-lang/git2-rs/pull/1329)
+- Restricted workflow token permissions.
+  [#1350](https://github.com/rust-lang/git2-rs/pull/1350)
+- Enabled manual test runs in GitHub Actions.
+  [#1351](https://github.com/rust-lang/git2-rs/pull/1351)
 
 ## 0.21.0 - 2026-05-18
-[0.20.4...main](https://github.com/rust-lang/git2-rs/compare/git2-0.20.4...main)
+[0.20.4...0.21.0](https://github.com/rust-lang/git2-rs/compare/git2-0.20.4...git2-0.21.0)
 
 ### Added
 

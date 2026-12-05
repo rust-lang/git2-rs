@@ -7,6 +7,8 @@
 
 - Added bindings for `git_config_backend_from_string` and `git_config_backend_memory_options`.
   [#1249](https://github.com/rust-lang/git2-rs/pull/1249)
+- Added a binding for `git_filter_list`.
+  [#1363](https://github.com/rust-lang/git2-rs/pull/1363)
 - Added bindings for these libgit2 2.0 APIs:
   - `git_diff_from_buffer_ext`
   - `GIT_FEATURE_AUTH_NEGOTIATE`
@@ -20,6 +22,7 @@
   - `GIT_FEATURE_SHA256`
   - `git_index_new_ext`
   - `git_index_open_ext`
+  - `git_index_options_init`
   - `git_object_id_from_buffer`
   - `git_object_id_from_file`
   - `git_object_id_options`
@@ -86,6 +89,7 @@
   - `git_tag_create_from_buffer`, replacing `git_tag_create_frombuffer`
   <!-- -->
   [#1325](https://github.com/rust-lang/git2-rs/pull/1325)
+  [#1328](https://github.com/rust-lang/git2-rs/pull/1328)
 
 ### Changed
 
@@ -95,7 +99,15 @@
 - ❗ SHA-256 support is no longer experimental.
   The `unstable-sha256` Cargo feature is removed,
   `git_oid` always has room for a SHA-256 ID and its type,
-  and functions that took an object format under that feature use their new `*_ext` variants instead.
+  and the repository, index, ODB, and diff APIs use `*_ext` variants for object format options.
+  [#1363](https://github.com/rust-lang/git2-rs/pull/1363)
+- ❗ Changed the signatures of these bindings to match libgit2 2.0:
+  - `git_indexer_new` takes the mode and object database through `git_indexer_options`
+  - `git_object_rawcontent_is_valid` always takes an object ID type
+  - `git_odb_backend_loose` always takes an options pointer
+  - `git_odb_backend_one_pack` always takes an options pointer
+  - `git_odb_backend_pack` always takes an options pointer
+  <!-- -->
   [#1363](https://github.com/rust-lang/git2-rs/pull/1363)
 - ❗ `git_refdb_backend` has a new `init` callback after `version`.
   [#1363](https://github.com/rust-lang/git2-rs/pull/1363)
@@ -144,6 +156,7 @@
   - `git_transfer_progress_cb`, replaced by `git_indexer_progress_cb`
   <!-- -->
   [#1325](https://github.com/rust-lang/git2-rs/pull/1325)
+  [#1328](https://github.com/rust-lang/git2-rs/pull/1328)
 
 ## 0.18.8+1.9.7 - 2026-08-21
 [0.18.7...0.18.8](https://github.com/rust-lang/git2-rs/compare/libgit2-sys-0.18.7+1.9.6...libgit2-sys-0.18.8+1.9.7)
