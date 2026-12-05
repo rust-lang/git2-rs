@@ -116,8 +116,7 @@
   [#1363](https://github.com/rust-lang/git2-rs/pull/1363)
 - The `log` dependency is now optional and enabled by the `cred` Cargo feature.
   [#1369](https://github.com/rust-lang/git2-rs/pull/1369)
-- `opts::get_extensions()` now includes `relativeworktrees` and `refstorage` by default.
-  [#1260](https://github.com/rust-lang/git2-rs/pull/1260)
+- `opts::get_extensions()` now includes `refstorage` by default.
   [#1363](https://github.com/rust-lang/git2-rs/pull/1363)
 - Declared the minimum supported Rust version as 1.87.
   [#1277](https://github.com/rust-lang/git2-rs/pull/1277)

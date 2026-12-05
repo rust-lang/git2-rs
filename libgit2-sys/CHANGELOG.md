@@ -7,6 +7,8 @@
 
 - Added bindings for `git_config_backend_from_string` and `git_config_backend_memory_options`.
   [#1249](https://github.com/rust-lang/git2-rs/pull/1249)
+- Added a binding for `git_filter_list`.
+  [#1363](https://github.com/rust-lang/git2-rs/pull/1363)
 - Added bindings for these libgit2 2.0 APIs:
   - `git_diff_from_buffer_ext`
   - `GIT_FEATURE_AUTH_NEGOTIATE`
@@ -18,7 +20,6 @@
   - `GIT_FEATURE_REGEX`
   - `GIT_FEATURE_SHA1`
   - `GIT_FEATURE_SHA256`
-  - `git_filter_list`
   - `git_index_new_ext`
   - `git_index_open_ext`
   - `git_index_options_init`
@@ -152,6 +153,7 @@
   - `git_transfer_progress_cb`, replaced by `git_indexer_progress_cb`
   <!-- -->
   [#1325](https://github.com/rust-lang/git2-rs/pull/1325)
+  [#1328](https://github.com/rust-lang/git2-rs/pull/1328)
 
 ## 0.18.8+1.9.7 - 2026-08-21
 [0.18.7...0.18.8](https://github.com/rust-lang/git2-rs/compare/libgit2-sys-0.18.7+1.9.6...libgit2-sys-0.18.8+1.9.7)
