@@ -584,6 +584,16 @@ mod tests {
         assert_eq!(ct, 8);
     }
 
+    // `raw::git_treewalk_mode` is `i32` on MSVC, so the conversion is the
+    // `From<TreeWalkResult> for i32` one there.
+    #[test]
+    fn tree_walk_mode_into_raw() {
+        let mode: crate::raw::git_treewalk_mode = TreeWalkResult::Ok.into();
+        assert_eq!(mode, crate::raw::GIT_TREEWALK_PRE);
+        let mode: crate::raw::git_treewalk_mode = TreeWalkResult::Skip.into();
+        assert_eq!(mode, crate::raw::GIT_TREEWALK_POST);
+    }
+
     #[test]
     fn tree_walk_error() {
         let (td, repo) = crate::test::repo_init();
