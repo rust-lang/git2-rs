@@ -7,7 +7,12 @@ allow-unauthenticated = [
 
 [shortcut]
 
+[merge]
+type = "merge-queue"
+
 [transfer]
+
+[view-all-comments-link]
 
 [merge-conflicts]
 remove = []
