@@ -111,6 +111,7 @@ pub fn bytes2path(b: &[u8]) -> &Path {
     Path::new(OsStr::from_bytes(b))
 }
 #[cfg(windows)]
+#[expect(clippy::unwrap_used, reason = "Not yet fixed")]
 pub fn bytes2path(b: &[u8]) -> &Path {
     use std::str;
     Path::new(str::from_utf8(b).unwrap())

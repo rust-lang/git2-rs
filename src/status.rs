@@ -317,6 +317,7 @@ impl<'a> IntoIterator for &'a Statuses<'a> {
 
 impl<'statuses> StatusEntry<'statuses> {
     /// Access the bytes for this entry's corresponding pathname
+    #[expect(clippy::unwrap_used, reason = "Not yet fixed")]
     pub fn path_bytes(&self) -> &[u8] {
         unsafe {
             if (*self.raw).head_to_index.is_null() {

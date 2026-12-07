@@ -24,6 +24,7 @@ impl<'a> Binding for PushUpdate<'a> {
 
 impl PushUpdate<'_> {
     /// Returns the source name of the reference as a byte slice.
+    #[expect(clippy::unwrap_used, reason = "Not yet fixed")]
     pub fn src_refname_bytes(&self) -> &[u8] {
         unsafe { crate::opt_bytes(self, (*self.raw).src_refname).unwrap() }
     }
@@ -34,6 +35,7 @@ impl PushUpdate<'_> {
     }
 
     /// Returns the name of the reference to update on the server as a byte slice.
+    #[expect(clippy::unwrap_used, reason = "Not yet fixed")]
     pub fn dst_refname_bytes(&self) -> &[u8] {
         unsafe { crate::opt_bytes(self, (*self.raw).dst_refname).unwrap() }
     }

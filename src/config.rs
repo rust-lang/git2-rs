@@ -276,6 +276,7 @@ impl Config {
     /// An error will be returned otherwise.
     ///
     /// [`snapshot`]: `crate::Config::snapshot`
+    #[expect(clippy::unwrap_used, reason = "Not yet fixed")]
     pub fn get_bytes(&self, name: &str) -> Result<&[u8], Error> {
         let mut ret = ptr::null();
         let name = CString::new(name)?;
@@ -549,6 +550,7 @@ impl<'cfg> ConfigEntry<'cfg> {
     }
 
     /// Gets the name of this entry as a byte slice.
+    #[expect(clippy::unwrap_used, reason = "Not yet fixed")]
     pub fn name_bytes(&self) -> &[u8] {
         unsafe { crate::opt_bytes(self, (*self.raw).name).unwrap() }
     }
@@ -567,6 +569,7 @@ impl<'cfg> ConfigEntry<'cfg> {
     /// # Panics
     ///
     /// Panics when no value is defined.
+    #[expect(clippy::unwrap_used, reason = "Not yet fixed")]
     pub fn value_bytes(&self) -> &[u8] {
         unsafe { crate::opt_bytes(self, (*self.raw).value).unwrap() }
     }
@@ -624,6 +627,7 @@ impl<'cfg> ConfigEntries<'cfg> {
     ///
     /// Returns `None` when iteration is finished.
     #[expect(clippy::should_implement_trait)]
+    #[expect(clippy::unwrap_used, reason = "Not yet fixed")]
     pub fn next(&mut self) -> Option<Result<&ConfigEntry<'cfg>, Error>> {
         let mut raw = ptr::null_mut();
         drop(self.current.take());

@@ -238,6 +238,7 @@ impl<'repo> std::fmt::Debug for Tree<'repo> {
 }
 
 impl<'repo> Clone for Tree<'repo> {
+    #[expect(clippy::unwrap_used, reason = "Not yet fixed")]
     fn clone(&self) -> Self {
         self.as_object().clone().into_tree().ok().unwrap()
     }
@@ -281,6 +282,7 @@ impl<'tree> TreeEntry<'tree> {
     }
 
     /// Get the filename of a tree entry
+    #[expect(clippy::unwrap_used, reason = "Not yet fixed")]
     pub fn name_bytes(&self) -> &[u8] {
         unsafe { crate::opt_bytes(self, raw::git_tree_entry_name(&*self.raw())).unwrap() }
     }

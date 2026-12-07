@@ -67,6 +67,7 @@ impl<'a> Signature<'a> {
     }
 
     /// Gets the name on the signature as a byte slice.
+    #[expect(clippy::unwrap_used, reason = "Not yet fixed")]
     pub fn name_bytes(&self) -> &[u8] {
         unsafe { crate::opt_bytes(self, (*self.raw).name).unwrap() }
     }
@@ -77,6 +78,7 @@ impl<'a> Signature<'a> {
     }
 
     /// Gets the email on the signature as a byte slice.
+    #[expect(clippy::unwrap_used, reason = "Not yet fixed")]
     pub fn email_bytes(&self) -> &[u8] {
         unsafe { crate::opt_bytes(self, (*self.raw).email).unwrap() }
     }
