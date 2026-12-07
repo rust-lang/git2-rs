@@ -389,6 +389,7 @@ extern "C" fn sideband_progress_cb(str: *const c_char, len: c_int, payload: *mut
     }
 }
 
+#[expect(clippy::unwrap_used, reason = "Not yet fixed")]
 extern "C" fn update_tips_cb(
     refname: *const c_char,
     a: *const raw::git_oid,
@@ -413,6 +414,7 @@ extern "C" fn update_tips_cb(
     }
 }
 
+#[expect(clippy::unwrap_used, reason = "Not yet fixed")]
 extern "C" fn certificate_check_cb(
     cert: *mut raw::git_cert,
     _valid: c_int,
@@ -440,6 +442,7 @@ extern "C" fn certificate_check_cb(
     }
 }
 
+#[expect(clippy::unwrap_used, reason = "Not yet fixed")]
 extern "C" fn push_update_reference_cb(
     refname: *const c_char,
     status: *const c_char,
