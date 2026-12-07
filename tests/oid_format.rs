@@ -225,11 +225,13 @@ fn tree_update_builder_rejects_a_foreign_oid() {
     let tree = repo.find_tree(tree_oid).unwrap();
 
     let mut update = TreeUpdateBuilder::new();
-    update.upsert("file2", sha256_oid(), FileMode::Blob);
+    update
+        .upsert("file2", sha256_oid(), FileMode::Blob)
+        .unwrap();
     assert_invalid(update.create_updated(&repo, &tree));
 
     let mut update = TreeUpdateBuilder::new();
-    update.upsert("file2", blob, FileMode::Blob);
+    update.upsert("file2", blob, FileMode::Blob).unwrap();
     update.create_updated(&repo, &tree).unwrap();
 }
 
@@ -261,6 +263,6 @@ fn sha256_repository_controls_still_work() {
 
     let tree = repo.find_tree(tree_oid).unwrap();
     let mut update = TreeUpdateBuilder::new();
-    update.upsert("file2", blob, FileMode::Blob);
+    update.upsert("file2", blob, FileMode::Blob).unwrap();
     update.create_updated(&repo, &tree).unwrap();
 }
