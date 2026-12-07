@@ -138,7 +138,11 @@ fn main() {
 
     // Prep a repo with one file called `foo`
     let sig = git2::Signature::now("foo", "bar").unwrap();
-    let r1 = git2::Repository::init(td.path()).unwrap();
+    let r1 = git2::Repository::init_opts(
+        td.path(),
+        git2::RepositoryInitOptions::new().initial_head("master"),
+    )
+    .unwrap();
     File::create(&td.path().join(".git").join("git-daemon-export-ok")).unwrap();
     {
         let mut index = r1.index().unwrap();
