@@ -206,9 +206,7 @@ impl<'repo> PackBuilder<'repo> {
     pub fn name_bytes(&self) -> Option<&[u8]> {
         unsafe { crate::opt_bytes(self, raw::git_packbuilder_name(self.raw)) }
     }
-}
 
-impl<'repo> PackBuilder<'repo> {
     /// # Safety
     ///
     /// `ptr` must be a valid, non-null `git_packbuilder` pointer that the

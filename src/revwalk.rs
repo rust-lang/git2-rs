@@ -217,9 +217,7 @@ impl<'repo> Revwalk<'repo> {
         }
         Ok(())
     }
-}
 
-impl<'repo> Revwalk<'repo> {
     /// # Safety
     ///
     /// `raw` must be a valid, non-null `git_revwalk` pointer that the returned

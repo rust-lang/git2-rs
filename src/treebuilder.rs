@@ -120,6 +120,23 @@ impl<'repo> TreeBuilder<'repo> {
             Ok(Binding::from_raw(&raw as *const _))
         }
     }
+
+    /// # Safety
+    ///
+    /// `raw` must be a valid, non-null `git_treebuilder` pointer that the
+    /// returned `TreeBuilder` takes ownership of and frees on drop. `format`
+    /// must be the object format of the repository that produced the handle.
+    /// The owning repository must remain valid for at least `'repo`.
+    pub(crate) unsafe fn from_raw_with_format(
+        raw: *mut raw::git_treebuilder,
+        format: ObjectFormat,
+    ) -> TreeBuilder<'repo> {
+        TreeBuilder {
+            raw,
+            format,
+            _marker: marker::PhantomData,
+        }
+    }
 }
 
 type FilterCb<'a> = dyn FnMut(&TreeEntry<'_>) -> bool + 'a;
@@ -139,25 +156,6 @@ extern "C" fn filter_cb(entry: *const raw::git_tree_entry, payload: *mut c_void)
         1
     } else {
         0
-    }
-}
-
-impl<'repo> TreeBuilder<'repo> {
-    /// # Safety
-    ///
-    /// `raw` must be a valid, non-null `git_treebuilder` pointer that the
-    /// returned `TreeBuilder` takes ownership of and frees on drop. `format`
-    /// must be the object format of the repository that produced the handle.
-    /// The owning repository must remain valid for at least `'repo`.
-    pub(crate) unsafe fn from_raw_with_format(
-        raw: *mut raw::git_treebuilder,
-        format: ObjectFormat,
-    ) -> TreeBuilder<'repo> {
-        TreeBuilder {
-            raw,
-            format,
-            _marker: marker::PhantomData,
-        }
     }
 }
 
