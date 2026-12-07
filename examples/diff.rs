@@ -152,6 +152,7 @@ fn line_color(line: &DiffLine) -> Option<&'static str> {
     }
 }
 
+#[expect(clippy::unwrap_used, reason = "Not yet fixed")]
 fn print_diff_line(
     _delta: DiffDelta,
     _hunk: Option<DiffHunk>,
@@ -172,6 +173,7 @@ fn print_diff_line(
     true
 }
 
+#[expect(clippy::unwrap_used, reason = "Not yet fixed")]
 fn run(args: &Args) -> Result<(), Error> {
     let path = args.flag_git_dir.as_ref().map(|s| &s[..]).unwrap_or(".");
     let repo = Repository::open(path)?;
@@ -284,6 +286,7 @@ fn run(args: &Args) -> Result<(), Error> {
     Ok(())
 }
 
+#[expect(clippy::unwrap_used, reason = "Not yet fixed")]
 fn print_stats(diff: &Diff, args: &Args) -> Result<(), Error> {
     let stats = diff.stats()?;
     let mut format = git2::DiffStatsFormat::NONE;

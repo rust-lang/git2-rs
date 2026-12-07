@@ -37,6 +37,7 @@ struct State {
     newline: bool,
 }
 
+#[expect(clippy::unwrap_used, reason = "Not yet fixed")]
 fn print(state: &mut State) {
     let stats = state.progress.as_ref().unwrap();
     let network_pct = (100 * stats.received_objects()) / stats.total_objects();

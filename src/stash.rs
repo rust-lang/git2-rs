@@ -150,6 +150,7 @@ pub(crate) struct StashCbData<'a> {
     pub callback: &'a mut StashCb<'a>,
 }
 
+#[expect(clippy::unwrap_used, reason = "Not yet fixed")]
 pub(crate) extern "C" fn stash_cb(
     index: size_t,
     message: *const c_char,
@@ -191,6 +192,7 @@ fn convert_progress(progress: raw::git_stash_apply_progress_t) -> StashApplyProg
     }
 }
 
+#[expect(clippy::unwrap_used, reason = "Not yet fixed")]
 extern "C" fn stash_apply_progress_cb(
     progress: raw::git_stash_apply_progress_t,
     payload: *mut c_void,

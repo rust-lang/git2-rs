@@ -19,6 +19,7 @@ pub fn message_prettify<T: IntoCString>(
     _message_prettify(message.into_c_string()?, comment_char)
 }
 
+#[expect(clippy::unwrap_used, reason = "Not yet fixed")]
 fn _message_prettify(message: CString, comment_char: Option<u8>) -> Result<String, Error> {
     let ret = Buf::new();
     unsafe {
@@ -199,6 +200,7 @@ impl DoubleEndedIterator for MessageTrailersStrsIterator<'_> {
     }
 }
 
+#[expect(clippy::unwrap_used, reason = "Not yet fixed")]
 fn to_str_tuple(trailers: &MessageTrailers, index: usize) -> (&str, &str) {
     let (rkey, rvalue) = to_raw_tuple(trailers, index);
     let key = unsafe { CStr::from_ptr(rkey) }.to_str().unwrap();

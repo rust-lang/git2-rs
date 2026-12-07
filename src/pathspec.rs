@@ -158,6 +158,7 @@ impl Pathspec {
     /// back on the native case-sensitivity for your platform. You must
     /// explicitly pass flags to control case sensitivity or else this will fall
     /// back on being case sensitive.
+    #[expect(clippy::unwrap_used, reason = "Not yet fixed")]
     pub fn matches_path(&self, path: &Path, flags: PathspecFlags) -> bool {
         let path = path_to_repo_path(path).unwrap();
         unsafe { raw::git_pathspec_matches_path(&*self.raw, flags.bits(), path.as_ptr()) == 1 }

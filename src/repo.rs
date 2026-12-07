@@ -65,6 +65,7 @@ extern "C" fn mergehead_foreach_cb(oid: *const raw::git_oid, payload: *mut c_voi
     .unwrap_or(1)
 }
 
+#[expect(clippy::unwrap_used, reason = "Not yet fixed")]
 extern "C" fn fetchhead_foreach_cb(
     ref_name: *const c_char,
     remote_url: *const c_char,
@@ -457,6 +458,7 @@ impl Repository {
 
     /// Returns the path to the `.git` folder for normal repositories or the
     /// repository itself for bare repositories.
+    #[expect(clippy::unwrap_used, reason = "Not yet fixed")]
     pub fn path(&self) -> &Path {
         unsafe {
             let ptr = raw::git_repository_path(self.raw);
@@ -475,6 +477,7 @@ impl Repository {
     /// If the repository is bare, it is the root directory for the repository.
     /// If the repository is a worktree, it is the parent repo's gitdir.
     /// Otherwise, it is the gitdir.
+    #[expect(clippy::unwrap_used, reason = "Not yet fixed")]
     pub fn commondir(&self) -> &Path {
         unsafe {
             let ptr = raw::git_repository_commondir(self.raw);
@@ -581,6 +584,7 @@ impl Repository {
 
     /// Retrieves the Git merge message.
     /// Remember to remove the message when finished.
+    #[expect(clippy::unwrap_used, reason = "Not yet fixed")]
     pub fn message(&self) -> Result<String, Error> {
         let buf = Buf::new();
         unsafe {
@@ -2477,6 +2481,7 @@ impl Repository {
     }
 
     /// Get the default notes reference for this repository
+    #[expect(clippy::unwrap_used, reason = "Not yet fixed")]
     pub fn note_default_ref(&self) -> Result<String, Error> {
         let ret = Buf::new();
         unsafe {

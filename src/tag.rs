@@ -19,6 +19,7 @@ impl<'repo> Tag<'repo> {
     /// Determine whether a tag name is valid, meaning that (when prefixed with refs/tags/) that
     /// it is a valid reference name, and that any additional tag name restrictions are imposed
     /// (eg, it cannot start with a -).
+    #[expect(clippy::unwrap_used, reason = "Not yet fixed")]
     pub fn is_valid_name(tag_name: &str) -> bool {
         crate::init();
         let tag_name = match CString::new(tag_name) {
@@ -60,6 +61,7 @@ impl<'repo> Tag<'repo> {
     }
 
     /// Get the name of a tag
+    #[expect(clippy::unwrap_used, reason = "Not yet fixed")]
     pub fn name_bytes(&self) -> &[u8] {
         unsafe { crate::opt_bytes(self, raw::git_tag_name(&*self.raw)).unwrap() }
     }
@@ -144,6 +146,7 @@ impl<'repo> Binding for Tag<'repo> {
 }
 
 impl<'repo> Clone for Tag<'repo> {
+    #[expect(clippy::unwrap_used, reason = "Not yet fixed")]
     fn clone(&self) -> Self {
         self.as_object().clone().into_tag().ok().unwrap()
     }

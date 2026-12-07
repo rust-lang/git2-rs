@@ -36,6 +36,7 @@ struct Args {
     arg_spec: Vec<String>,
 }
 
+#[expect(clippy::unwrap_used, reason = "Not yet fixed")]
 fn run(args: &Args) -> Result<(), git2::Error> {
     let repo = Repository::open(".")?;
     let mut revwalk = repo.revwalk()?;

@@ -73,6 +73,7 @@ impl<'repo> Odb<'repo> {
     ///
     /// Note that most backends do not support streaming reads because they store their objects as compressed/delta'ed blobs.
     /// If the backend does not support streaming reads, use the `read` method instead.
+    #[expect(clippy::unwrap_used, reason = "Not yet fixed")]
     pub fn reader(&self, oid: Oid) -> Result<(OdbReader<'_>, usize, ObjectType), Error> {
         let mut out = ptr::null_mut();
         let mut size = 0usize;
@@ -140,6 +141,7 @@ impl<'repo> Odb<'repo> {
 
     /// Reads the header of an object from the database
     /// without reading the full content.
+    #[expect(clippy::unwrap_used, reason = "Not yet fixed")]
     pub fn read_header(&self, oid: Oid) -> Result<(usize, ObjectType), Error> {
         let mut size: usize = 0;
         let mut kind_id: i32 = ObjectType::Any.raw();
@@ -328,6 +330,7 @@ impl<'a> Drop for OdbObject<'a> {
 
 impl<'a> OdbObject<'a> {
     /// Get the object type.
+    #[expect(clippy::unwrap_used, reason = "Not yet fixed")]
     pub fn kind(&self) -> ObjectType {
         unsafe { ObjectType::from_raw(raw::git_odb_object_type(self.raw)).unwrap() }
     }

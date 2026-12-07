@@ -262,6 +262,7 @@ impl fmt::Debug for Oid {
 
 impl fmt::Display for Oid {
     /// Hex-encode this Oid into a formatter.
+    #[expect(clippy::unwrap_used, reason = "Not yet fixed")]
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let mut dst = [0u8; raw::GIT_OID_MAX_HEXSIZE + 1];
         unsafe {

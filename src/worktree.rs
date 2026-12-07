@@ -69,6 +69,7 @@ impl Worktree {
     /// This is the path to the top-level of the source and not the path to the
     /// .git file within the worktree. This path can be passed to
     /// repo::Repository::open.
+    #[expect(clippy::unwrap_used, reason = "Not yet fixed")]
     pub fn path(&self) -> &Path {
         util::bytes2path(unsafe {
             crate::opt_bytes(self, raw::git_worktree_path(self.raw)).unwrap()
@@ -104,6 +105,7 @@ impl Worktree {
     }
 
     /// Checks if worktree is locked
+    #[expect(clippy::unwrap_used, reason = "Not yet fixed")]
     pub fn is_locked(&self) -> Result<WorktreeLockStatus, Error> {
         let buf = Buf::new();
         let locked = unsafe { try_call!(raw::git_worktree_is_locked(buf.raw(), self.raw)) };

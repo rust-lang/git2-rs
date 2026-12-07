@@ -23,6 +23,7 @@ struct Args {
     arg_branch: Option<String>,
 }
 
+#[expect(clippy::unwrap_used, reason = "Not yet fixed")]
 fn do_fetch<'a>(
     repo: &'a git2::Repository,
     refs: &[&str],
