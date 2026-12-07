@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.22.1 - 2026-12-07
+[0.22.0...0.22.1](https://github.com/rust-lang/git2-rs/compare/git2-curl-0.22.0...git2-curl-0.22.1)
+
+- Added `register2` to register a configured `curl::easy::Easy2<GitHttpHandler>`.
+  [#1378](https://github.com/rust-lang/git2-rs/pull/1378)
+
 ## 0.22.0 - 2026-05-18
 [0.21.0...0.22.0](https://github.com/rust-lang/git2-rs/compare/git2-curl-0.21.0...git2-curl-0.22.0)
 
