@@ -13,6 +13,25 @@
 //!
 //! > **NOTE**: At this time this crate likely does not support a `git push`
 //! >           operation, only clones.
+//!
+//! # HTTP transport registration
+//!
+//! The first handle registered through [`register`] or [`register2`] lives for the rest of the process.
+//! The transport reuses its proxy, TLS, and timeout settings.
+//! For each request it sets the URL, HTTP method, and user agent,
+//! replaces the request headers, and enables redirects.
+//! It sets the POST body when Git supplies data.
+//!
+//! ```no_run
+//! use curl::easy::Easy2;
+//! use git2_curl::{register2, GitHttpHandler};
+//!
+//! let mut handle = Easy2::new(GitHttpHandler::default());
+//! handle.proxy("http://proxy.example.org:8080")?;
+//! // At process startup, before creating any Git transports.
+//! unsafe { register2(handle) };
+//! # Ok::<(), curl::Error>(())
+//! ```
 
 #![doc(html_root_url = "https://docs.rs/git2-curl/0.23.0-rc.1")]
 #![deny(missing_docs)]
@@ -166,31 +185,32 @@ struct CurlSubtransport {
     sent_request: bool,
 }
 
-/// Register the libcurl backend for HTTP requests made by libgit2.
+/// Register an [`Easy`] handle for HTTP requests made by libgit2.
+/// See [HTTP transport registration](crate#http-transport-registration) for handle configuration.
 ///
-/// This function takes one parameter, a `handle`, which is used to perform all
-/// future HTTP requests. The handle can be previously configured with
-/// information such as proxies, SSL information, etc.
+/// This function may be called concurrently with itself or [`register2`].
+/// Only the first handle registered through either function is used.
+/// All others are discarded.
 ///
-/// This function is unsafe largely for the same reasons as
-/// `git2::transport::register`:
+/// # Safety
 ///
-/// * The function needs to be synchronized against all other creations of
-///   transport (any API calls to libgit2).
-/// * The function will leak `handle` as once registered it is not currently
-///   possible to unregister the backend.
-///
-/// This function may be called concurrently, but only the first `handle` will
-/// be used. All others will be discarded.
+/// Synchronize registration with calls that create libgit2 transports
+/// or register transports directly through [`git2::transport::register`].
 pub unsafe fn register(handle: Easy) {
     unsafe { register_handle(Handle::Easy(handle)) };
 }
 
 /// Like [`register`], but accepts an `Easy2<GitHttpHandler>` handle.
+/// See [HTTP transport registration](crate#http-transport-registration) for handle configuration.
+///
+/// This function may be called concurrently with itself or [`register`].
+/// Only the first handle registered through either function is used.
+/// All others are discarded.
 ///
 /// # Safety
 ///
-/// The same safety requirements as [`register`] apply.
+/// Synchronize registration with calls that create libgit2 transports
+/// or register transports directly through [`git2::transport::register`].
 pub unsafe fn register2(mut handle: Easy2<GitHttpHandler>) {
     handle.get_mut().response = Response::default();
     unsafe { register_handle(Handle::Easy2(handle)) };
