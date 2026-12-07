@@ -20,18 +20,54 @@
 #![warn(rust_2018_idioms)]
 #![cfg_attr(test, deny(warnings))]
 
+use std::cell::RefCell;
 use std::error;
 use std::io::prelude::*;
 use std::io::{self, Cursor};
 use std::str;
 use std::sync::{Arc, Mutex, Once};
 
-use curl::easy::{Easy, List};
+use curl::easy::{Easy, Handler, List, WriteError};
 use git2::transport::SmartSubtransportStream;
 use git2::transport::{Service, SmartSubtransport, Transport};
 use git2::Error;
 use log::{debug, info};
 use url::Url;
+
+#[derive(Default)]
+struct Response {
+    content_type: Option<String>,
+    body: Vec<u8>,
+}
+
+impl Handler for Response {
+    fn header(&mut self, header: &[u8]) -> bool {
+        if let Ok(header) = str::from_utf8(header) {
+            if let Some((name, value)) = header.split_once(": ") {
+                if name.eq_ignore_ascii_case("Content-Type") {
+                    self.content_type = Some(value.trim().to_string());
+                }
+            }
+        }
+        true
+    }
+
+    fn write(&mut self, buf: &[u8]) -> Result<usize, WriteError> {
+        self.body.extend_from_slice(buf);
+        Ok(buf.len())
+    }
+}
+
+fn perform_easy(handle: &mut Easy) -> Result<Response, curl::Error> {
+    let response = RefCell::new(Response::default());
+    {
+        let mut transfer = handle.transfer();
+        transfer.header_function(|header| response.borrow_mut().header(header))?;
+        transfer.write_function(|buf| response.borrow_mut().write(buf))?;
+        transfer.perform()?;
+    }
+    Ok(response.into_inner())
+}
 
 struct CurlTransport {
     handle: Arc<Mutex<Easy>>,
@@ -176,40 +212,7 @@ impl CurlSubtransport {
         headers.append("Expect:")?;
         h.http_headers(headers)?;
 
-        let mut content_type = None;
-        let mut data = Vec::new();
-        {
-            let mut h = h.transfer();
-
-            // Look for the Content-Type header
-            h.header_function(|header| {
-                let header = match str::from_utf8(header) {
-                    Ok(s) => s,
-                    Err(..) => return true,
-                };
-                let mut parts = header.splitn(2, ": ");
-                let name = parts.next().unwrap();
-                let value = match parts.next() {
-                    Some(value) => value,
-                    None => return true,
-                };
-                if name.eq_ignore_ascii_case("Content-Type") {
-                    content_type = Some(value.trim().to_string());
-                }
-
-                true
-            })?;
-
-            // Collect the request's response in-memory
-            h.write_function(|buf| {
-                data.extend_from_slice(buf);
-                Ok(buf.len())
-            })?;
-
-            // Send the request
-            h.perform()?;
-        }
-
+        let response = perform_easy(&mut h)?;
         let code = h.response_code()?;
         if code != 200 {
             return Err(self.err(
@@ -226,7 +229,7 @@ impl CurlSubtransport {
             "GET" => format!("application/x-git-{}-advertisement", self.service),
             _ => format!("application/x-git-{}-result", self.service),
         };
-        match content_type {
+        match response.content_type {
             Some(ref content_type) if *content_type != expected => {
                 return Err(self.err(
                     &format!(
@@ -249,7 +252,7 @@ impl CurlSubtransport {
         }
 
         // Ok, time to read off some data.
-        let rdr = Cursor::new(data);
+        let rdr = Cursor::new(response.body);
         self.reader = Some(rdr);
 
         // If there was a redirect, update the `CurlTransport` with the new base.
