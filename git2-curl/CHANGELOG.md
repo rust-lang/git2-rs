@@ -3,6 +3,7 @@
 ## Unreleased
 [0.22.0...main](https://github.com/rust-lang/git2-rs/compare/git2-curl-0.22.0...main)
 
+- Added `register2` to register a configured `curl::easy::Easy2<GitHttpHandler>`.
 - Declared the minimum supported Rust version as 1.87.
   [#1277](https://github.com/rust-lang/git2-rs/pull/1277)
 
