@@ -27,7 +27,7 @@ use std::io::{self, Cursor};
 use std::str;
 use std::sync::{Arc, Mutex, Once};
 
-use curl::easy::{Easy, Easy2, Handler, List, WriteError};
+use curl::easy::{Easy, Easy2, Handler, InfoType, List, WriteError};
 use git2::transport::SmartSubtransportStream;
 use git2::transport::{Service, SmartSubtransport, Transport};
 use git2::Error;
@@ -69,6 +69,8 @@ fn perform_easy(handle: &mut Easy) -> Result<Response, curl::Error> {
     Ok(response.into_inner())
 }
 
+type DebugCallback = dyn FnMut(InfoType, &[u8]) + Send;
+
 /// Curl callbacks used by the Git HTTP transport.
 ///
 /// Create the handle with `Easy2::new(GitHttpHandler::default())`,
@@ -76,6 +78,20 @@ fn perform_easy(handle: &mut Easy) -> Result<Response, curl::Error> {
 #[derive(Default)]
 pub struct GitHttpHandler {
     response: Response,
+    debug: Option<Box<DebugCallback>>,
+}
+
+impl GitHttpHandler {
+    /// Set the callback for verbose curl output.
+    ///
+    /// Enable [`Easy2::verbose`] on the handle to receive these messages.
+    /// By default, curl-rust writes verbose output to stderr.
+    pub fn debug_function<F>(&mut self, callback: F)
+    where
+        F: FnMut(InfoType, &[u8]) + Send + 'static,
+    {
+        self.debug = Some(Box::new(callback));
+    }
 }
 
 impl Handler for GitHttpHandler {
@@ -85,6 +101,13 @@ impl Handler for GitHttpHandler {
 
     fn write(&mut self, buf: &[u8]) -> Result<usize, WriteError> {
         self.response.write(buf)
+    }
+
+    fn debug(&mut self, kind: InfoType, bytes: &[u8]) {
+        match &mut self.debug {
+            Some(callback) => callback(kind, bytes),
+            None => self.response.debug(kind, bytes),
+        }
     }
 }
 
