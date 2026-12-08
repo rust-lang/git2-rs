@@ -4,6 +4,7 @@ use std::ptr;
 
 use crate::raw;
 use crate::util::Binding;
+use crate::Error;
 
 /// Options which can be specified to various fetch operations.
 #[derive(Default)]
@@ -30,10 +31,10 @@ impl<'a> ProxyOptions<'a> {
     /// Specify the exact URL of the proxy to use.
     ///
     /// Note that this will override `auto` specified before.
-    pub fn url(&mut self, url: &str) -> &mut Self {
+    pub fn url(&mut self, url: &str) -> Result<&mut Self, Error> {
+        self.url = Some(CString::new(url)?);
         self.proxy_kind = raw::GIT_PROXY_SPECIFIED;
-        self.url = Some(CString::new(url).unwrap());
-        self
+        Ok(self)
     }
 }
 
@@ -52,5 +53,27 @@ impl<'a> Binding for ProxyOptions<'a> {
             certificate_check: None,
             payload: ptr::null_mut(),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::ProxyOptions;
+
+    #[test]
+    fn invalid_proxy_options_url() {
+        let mut options = ProxyOptions::new();
+        let result = match options.url("abc\x00xyz") {
+            Ok(_) => panic!("Expected an error"),
+            Err(e) => e,
+        };
+        assert_eq!(
+            crate::Error::new(
+                crate::ErrorCode::GenericError,
+                crate::ErrorClass::None,
+                "data contained a nul byte that could not be represented as a string"
+            ),
+            result
+        );
     }
 }

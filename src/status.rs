@@ -96,11 +96,11 @@ impl StatusOptions {
     /// If the `disable_pathspec_match` option is given, then this is a literal
     /// path to match. If this is not called, then there will be no patterns to
     /// match and the entire directory will be used.
-    pub fn pathspec<T: IntoCString>(&mut self, pathspec: T) -> &mut StatusOptions {
-        let s = util::cstring_to_repo_path(pathspec).unwrap();
+    pub fn pathspec<T: IntoCString>(&mut self, pathspec: T) -> Result<&mut StatusOptions, Error> {
+        let s = util::cstring_to_repo_path(pathspec)?;
         self.ptrs.push(s.as_ptr());
         self.pathspec.push(s);
-        self
+        Ok(self)
     }
 
     fn flag(&mut self, flag: raw::git_status_opt_t, val: bool) -> &mut StatusOptions {
@@ -395,7 +395,9 @@ mod tests {
         t!(File::create(td.path().join("foo")));
         t!(File::create(td.path().join("bar")));
         let mut opts = StatusOptions::new();
-        opts.include_untracked(true).pathspec("foo");
+        opts.include_untracked(true)
+            .pathspec("foo")
+            .expect("valid pathspec");
 
         let statuses = t!(repo.statuses(Some(&mut opts)));
         assert_eq!(statuses.iter().count(), 1);
@@ -429,5 +431,22 @@ mod tests {
             let status = t!(repo.status_file(Path::new("bar\\foo.txt")));
             assert!(status.contains(crate::Status::WT_NEW));
         }
+    }
+
+    #[test]
+    fn invalid_status_options_pathspec() {
+        let mut options = StatusOptions::new();
+        let result = match options.pathspec("abc\x00xyz") {
+            Ok(_) => panic!("Expected an error"),
+            Err(e) => e,
+        };
+        assert_eq!(
+            crate::Error::new(
+                crate::ErrorCode::GenericError,
+                crate::ErrorClass::None,
+                "data contained a nul byte that could not be represented as a string"
+            ),
+            result
+        );
     }
 }

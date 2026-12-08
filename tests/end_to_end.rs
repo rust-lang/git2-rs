@@ -24,7 +24,7 @@ fn non_utf8_branch() {
     let path = td.path();
     {
         let mut opts = RepositoryInitOptions::new();
-        opts.initial_head("main");
+        opts.initial_head("main").expect("valid initial head");
         let repo = Repository::init_opts(path, &opts).unwrap();
 
         let mut config = repo.config().unwrap();
@@ -167,10 +167,12 @@ fn stash_length() {
     let path = td.path();
 
     let mut opts = RepositoryInitOptions::new();
-    opts.initial_head("main");
+    opts.initial_head("main").expect("valid initial head");
     let mut repo = Repository::init_opts(path, &opts).unwrap();
 
-    let initial_reflog = repo.reflog("refs/stash").expect("Should work");
+    // Read snapshots through a separate handle so they can span mutable stash operations.
+    let reader = Repository::open(path).unwrap();
+    let initial_reflog = reader.reflog("refs/stash").expect("Should work");
     assert_eq!(0, initial_reflog.len());
 
     let mut config = repo.config().unwrap();
@@ -194,7 +196,7 @@ fn stash_length() {
     // Existing reflog references are not updated
     assert_eq!(0, initial_reflog.len());
 
-    let after_stash1 = repo.reflog("refs/stash").expect("Should work");
+    let after_stash1 = reader.reflog("refs/stash").expect("Should work");
     assert_eq!(1, after_stash1.len());
 
     fs::write(path.join("README.md2"), "README content").unwrap();
@@ -204,7 +206,7 @@ fn stash_length() {
     assert_eq!(0, initial_reflog.len());
     assert_eq!(1, after_stash1.len());
 
-    let after_stash2 = repo.reflog("refs/stash").expect("Should work");
+    let after_stash2 = reader.reflog("refs/stash").expect("Should work");
     assert_eq!(2, after_stash2.len());
 
     repo.stash_drop(1).expect("Should succeed");
@@ -212,7 +214,7 @@ fn stash_length() {
     assert_eq!(0, initial_reflog.len());
     assert_eq!(1, after_stash1.len());
     assert_eq!(2, after_stash2.len());
-    let after_drop1 = repo.reflog("refs/stash").expect("Should work");
+    let after_drop1 = reader.reflog("refs/stash").expect("Should work");
     assert_eq!(1, after_drop1.len());
 
     repo.stash_drop(0).expect("Should succeed");
@@ -221,7 +223,7 @@ fn stash_length() {
     assert_eq!(1, after_stash1.len());
     assert_eq!(2, after_stash2.len());
     assert_eq!(1, after_drop1.len());
-    let after_drop2 = repo.reflog("refs/stash").expect("Should work");
+    let after_drop2 = reader.reflog("refs/stash").expect("Should work");
     assert_eq!(0, after_drop2.len());
 }
 
@@ -235,7 +237,7 @@ fn branch_name_on_init() {
         let path = td.path();
 
         let mut opts = RepositoryInitOptions::new();
-        opts.initial_head("main");
+        opts.initial_head("main").expect("valid initial head");
         let repo = Repository::init_opts(path, &opts).unwrap();
 
         let head_ref = repo.find_reference("HEAD").unwrap();
@@ -251,7 +253,8 @@ fn branch_name_on_init() {
         let path = td.path();
 
         let mut opts = RepositoryInitOptions::new();
-        opts.initial_head("somerandombranchnamehere");
+        opts.initial_head("somerandombranchnamehere")
+            .expect("valid initial head");
         let repo = Repository::init_opts(path, &opts).unwrap();
 
         let head_ref = repo.find_reference("HEAD").unwrap();
@@ -269,7 +272,7 @@ fn repo_status() {
     let path = td.path();
 
     let mut opts = RepositoryInitOptions::new();
-    opts.initial_head("main");
+    opts.initial_head("main").expect("valid initial head");
     let repo = Repository::init_opts(path, &opts).unwrap();
 
     let mut config = repo.config().unwrap();
@@ -412,7 +415,7 @@ fn repo_status_clean() {
     let path = td.path();
 
     let mut opts = RepositoryInitOptions::new();
-    opts.initial_head("main");
+    opts.initial_head("main").expect("valid initial head");
     let repo = Repository::init_opts(path, &opts).unwrap();
 
     let mut config = repo.config().unwrap();

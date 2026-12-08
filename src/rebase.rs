@@ -60,9 +60,12 @@ impl<'cb> RebaseOptions<'cb> {
     /// is examined, unless the configuration option `notes.rewrite.rebase`
     /// is set to false.  If `notes.rewriteRef` is also NULL, notes will
     /// not be rewritten.
-    pub fn rewrite_notes_ref(&mut self, rewrite_notes_ref: &str) -> &mut RebaseOptions<'cb> {
-        self.rewrite_notes_ref = Some(CString::new(rewrite_notes_ref).unwrap());
-        self
+    pub fn rewrite_notes_ref(
+        &mut self,
+        rewrite_notes_ref: &str,
+    ) -> Result<&mut RebaseOptions<'cb>, Error> {
+        self.rewrite_notes_ref = Some(CString::new(rewrite_notes_ref)?);
+        Ok(self)
     }
 
     /// Options to control how trees are merged during `next()`.
@@ -449,5 +452,22 @@ mod tests {
             assert_eq!(commit.author().email(), Ok("testemail"));
         }
         rebase.finish(None).unwrap();
+    }
+
+    #[test]
+    fn invalid_rebase_options_rewrite_notes_ref() {
+        let mut options = RebaseOptions::new();
+        let result = match options.rewrite_notes_ref("abc\x00xyz") {
+            Ok(_) => panic!("Expected an error"),
+            Err(e) => e,
+        };
+        assert_eq!(
+            crate::Error::new(
+                crate::ErrorCode::GenericError,
+                crate::ErrorClass::None,
+                "data contained a nul byte that could not be represented as a string"
+            ),
+            result
+        );
     }
 }

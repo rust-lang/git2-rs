@@ -879,25 +879,25 @@ impl DiffOptions {
     /// The virtual "directory" to prefix old file names with in hunk headers.
     ///
     /// The default value for this is "a".
-    pub fn old_prefix<T: IntoCString>(&mut self, t: T) -> &mut DiffOptions {
-        self.old_prefix = Some(t.into_c_string().unwrap());
-        self
+    pub fn old_prefix<T: IntoCString>(&mut self, t: T) -> Result<&mut DiffOptions, Error> {
+        self.old_prefix = Some(t.into_c_string()?);
+        Ok(self)
     }
 
     /// The virtual "directory" to prefix new file names with in hunk headers.
     ///
     /// The default value for this is "b".
-    pub fn new_prefix<T: IntoCString>(&mut self, t: T) -> &mut DiffOptions {
-        self.new_prefix = Some(t.into_c_string().unwrap());
-        self
+    pub fn new_prefix<T: IntoCString>(&mut self, t: T) -> Result<&mut DiffOptions, Error> {
+        self.new_prefix = Some(t.into_c_string()?);
+        Ok(self)
     }
 
     /// Add to the array of paths/fnmatch patterns to constrain the diff.
-    pub fn pathspec<T: IntoCString>(&mut self, pathspec: T) -> &mut DiffOptions {
-        let s = util::cstring_to_repo_path(pathspec).unwrap();
+    pub fn pathspec<T: IntoCString>(&mut self, pathspec: T) -> Result<&mut DiffOptions, Error> {
+        let s = util::cstring_to_repo_path(pathspec)?;
         self.pathspec_ptrs.push(s.as_ptr());
         self.pathspec.push(s);
-        self
+        Ok(self)
     }
 
     /// Acquire a pointer to the underlying raw options.
@@ -1992,5 +1992,56 @@ Binary files /dev/null and b/binary.pdf differ
                 "unexpected similarity score {score}"
             );
         }
+    }
+
+    #[test]
+    fn invalid_diff_options_old_prefix() {
+        let mut options = DiffOptions::new();
+        let result = match options.old_prefix("abc\x00xyz") {
+            Ok(_) => panic!("Expected an error"),
+            Err(e) => e,
+        };
+        assert_eq!(
+            crate::Error::new(
+                crate::ErrorCode::GenericError,
+                crate::ErrorClass::None,
+                "data contained a nul byte that could not be represented as a string"
+            ),
+            result
+        );
+    }
+
+    #[test]
+    fn invalid_diff_options_new_prefix() {
+        let mut options = DiffOptions::new();
+        let result = match options.new_prefix("abc\x00xyz") {
+            Ok(_) => panic!("Expected an error"),
+            Err(e) => e,
+        };
+        assert_eq!(
+            crate::Error::new(
+                crate::ErrorCode::GenericError,
+                crate::ErrorClass::None,
+                "data contained a nul byte that could not be represented as a string"
+            ),
+            result
+        );
+    }
+
+    #[test]
+    fn invalid_diff_options_pathspec() {
+        let mut options = DiffOptions::new();
+        let result = match options.pathspec("abc\x00xyz") {
+            Ok(_) => panic!("Expected an error"),
+            Err(e) => e,
+        };
+        assert_eq!(
+            crate::Error::new(
+                crate::ErrorCode::GenericError,
+                crate::ErrorClass::None,
+                "data contained a nul byte that could not be represented as a string"
+            ),
+            result
+        );
     }
 }

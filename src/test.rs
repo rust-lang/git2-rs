@@ -20,7 +20,7 @@ macro_rules! t {
 fn repo_init_ext(format: ObjectFormat) -> (TempDir, Repository) {
     let td = TempDir::new().unwrap();
     let mut opts = RepositoryInitOptions::new();
-    opts.initial_head("main");
+    opts.initial_head("main").expect("valid initial head");
     opts.object_format(format);
     let repo = Repository::init_opts(td.path(), &opts).unwrap();
     {
