@@ -420,6 +420,13 @@ impl Index {
     }
 
     /// Get one of the entries in the index by its path.
+    ///
+    /// `stage` selects which version of the path to get:
+    ///
+    /// * `0`: a normal entry, not part of a merge conflict
+    /// * `1`: the common ancestor side of a conflict
+    /// * `2`: "our" side of a conflict
+    /// * `3`: "their" side of a conflict
     pub fn get_path(&self, path: &Path, stage: i32) -> Option<IndexEntry> {
         let path = path_to_repo_path(path).unwrap();
         let ptr = unsafe { call!(raw::git_index_get_bypath(self.raw, path, stage as c_int)) };
@@ -505,6 +512,13 @@ impl Index {
     }
 
     /// Remove an entry from the index
+    ///
+    /// `stage` selects which version of the path to remove:
+    ///
+    /// * `0`: a normal entry, not part of a merge conflict
+    /// * `1`: the common ancestor side of a conflict
+    /// * `2`: "our" side of a conflict
+    /// * `3`: "their" side of a conflict
     pub fn remove(&mut self, path: &Path, stage: i32) -> Result<(), Error> {
         let path = path_to_repo_path(path)?;
         unsafe {
@@ -530,6 +544,13 @@ impl Index {
     }
 
     /// Remove all entries from the index under a given directory.
+    ///
+    /// Only entries at the given `stage` are removed:
+    ///
+    /// * `0`: a normal entry, not part of a merge conflict
+    /// * `1`: the common ancestor side of a conflict
+    /// * `2`: "our" side of a conflict
+    /// * `3`: "their" side of a conflict
     pub fn remove_dir(&mut self, path: &Path, stage: i32) -> Result<(), Error> {
         let path = path_to_repo_path(path)?;
         unsafe {
