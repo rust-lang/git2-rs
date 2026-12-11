@@ -421,12 +421,10 @@ impl Index {
 
     /// Get one of the entries in the index by its path.
     ///
-    /// `stage` selects which version of the path to get:
+    /// `stage` selects which version of the path to get. See
+    /// [`git_index_stage_t`] for the values.
     ///
-    /// * `0`: a normal entry, not part of a merge conflict
-    /// * `1`: the common ancestor side of a conflict
-    /// * `2`: "our" side of a conflict
-    /// * `3`: "their" side of a conflict
+    /// [`git_index_stage_t`]: https://libgit2.org/docs/reference/main/index/git_index_stage_t.html
     pub fn get_path(&self, path: &Path, stage: i32) -> Option<IndexEntry> {
         let path = path_to_repo_path(path).unwrap();
         let ptr = unsafe { call!(raw::git_index_get_bypath(self.raw, path, stage as c_int)) };
@@ -513,12 +511,10 @@ impl Index {
 
     /// Remove an entry from the index
     ///
-    /// `stage` selects which version of the path to remove:
+    /// `stage` selects which version of the path to remove. See
+    /// [`git_index_stage_t`] for the values.
     ///
-    /// * `0`: a normal entry, not part of a merge conflict
-    /// * `1`: the common ancestor side of a conflict
-    /// * `2`: "our" side of a conflict
-    /// * `3`: "their" side of a conflict
+    /// [`git_index_stage_t`]: https://libgit2.org/docs/reference/main/index/git_index_stage_t.html
     pub fn remove(&mut self, path: &Path, stage: i32) -> Result<(), Error> {
         let path = path_to_repo_path(path)?;
         unsafe {
@@ -545,12 +541,10 @@ impl Index {
 
     /// Remove all entries from the index under a given directory.
     ///
-    /// Only entries at the given `stage` are removed:
+    /// Only entries at the given `stage` are removed. See
+    /// [`git_index_stage_t`] for the values.
     ///
-    /// * `0`: a normal entry, not part of a merge conflict
-    /// * `1`: the common ancestor side of a conflict
-    /// * `2`: "our" side of a conflict
-    /// * `3`: "their" side of a conflict
+    /// [`git_index_stage_t`]: https://libgit2.org/docs/reference/main/index/git_index_stage_t.html
     pub fn remove_dir(&mut self, path: &Path, stage: i32) -> Result<(), Error> {
         let path = path_to_repo_path(path)?;
         unsafe {
