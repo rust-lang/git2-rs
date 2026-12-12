@@ -1804,12 +1804,11 @@ impl Repository {
     /// cannot be set.
     pub fn author_from_env(&self) -> Result<Signature<'static>, Error> {
         let mut ret = ptr::null_mut();
-        // Marked as mutable for signature support, but isn't going to be used
-        let mut committer = ptr::null_mut();
         unsafe {
+            // NULL: libgit2 then doesn't make the committer signature, which nobody would free
             try_call!(raw::git_signature_default_from_env(
                 &mut ret,
-                &mut committer,
+                ptr::null_mut(),
                 self.raw()
             ));
             Ok(Binding::from_raw(ret))
@@ -1834,11 +1833,10 @@ impl Repository {
     /// cannot be set.
     pub fn committer_from_env(&self) -> Result<Signature<'static>, Error> {
         let mut ret = ptr::null_mut();
-        // Marked as mutable for signature support, but isn't going to be used
-        let mut author = ptr::null_mut();
         unsafe {
+            // NULL: libgit2 then doesn't make the author signature, which nobody would free
             try_call!(raw::git_signature_default_from_env(
-                &mut author,
+                ptr::null_mut(),
                 &mut ret,
                 self.raw()
             ));
