@@ -45,6 +45,7 @@ struct Args {
     flag_git_dir: Option<String>,
 }
 
+#[expect(clippy::unwrap_used, reason = "Not yet fixed")]
 fn run(args: &Args) -> Result<(), git2::Error> {
     let path = args.flag_git_dir.as_ref().map(|s| &s[..]).unwrap_or(".");
     let repo = Repository::open(path)?;
@@ -78,6 +79,7 @@ fn run(args: &Args) -> Result<(), git2::Error> {
     Ok(())
 }
 
+#[expect(clippy::unwrap_used, reason = "Not yet fixed")]
 fn show_blob(blob: &Blob) {
     io::stdout().write_all(blob.content()).unwrap();
 }
@@ -94,6 +96,7 @@ fn show_commit(commit: &Commit) {
     }
 }
 
+#[expect(clippy::unwrap_used, reason = "Not yet fixed")]
 fn show_tag(tag: &Tag) {
     println!("object {}", tag.target_id());
     println!("type {}", tag.target_type().unwrap().str());
@@ -105,6 +108,7 @@ fn show_tag(tag: &Tag) {
     }
 }
 
+#[expect(clippy::unwrap_used, reason = "Not yet fixed")]
 fn show_tree(tree: &Tree) {
     for entry in tree.iter() {
         println!(

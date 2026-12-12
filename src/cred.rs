@@ -362,6 +362,7 @@ impl CredentialHelper {
 
     // Execute the given `cmd`, providing the appropriate variables on stdin and
     // then afterwards parsing the output into the username/password on stdout.
+    #[expect(clippy::unwrap_used, reason = "Not yet fixed")]
     fn execute_cmd(
         &self,
         cmd: &str,
@@ -471,6 +472,7 @@ impl CredentialHelper {
     }
 
     // Parse the output of a command into the username/password found
+    #[expect(clippy::unwrap_used, reason = "Not yet fixed")]
     fn parse_output(&self, output: Vec<u8>) -> (Option<String>, Option<String>) {
         // Parse the output of the command, looking for username/password
         let mut username = None;

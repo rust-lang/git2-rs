@@ -191,6 +191,7 @@ impl Transport {
 }
 
 impl Drop for Transport {
+    #[expect(clippy::unwrap_used, reason = "Not yet fixed")]
     fn drop(&mut self) {
         if self.owned {
             unsafe { (*self.raw).free.unwrap()(self.raw) }
@@ -214,6 +215,7 @@ extern "C" fn transport_factory(
         }
     }
 
+    #[expect(clippy::unwrap_used, reason = "Not yet fixed")]
     panic::wrap(|| {
         let remote = Bomb {
             remote: Some(unsafe { Binding::from_raw(owner) }),
@@ -235,6 +237,7 @@ extern "C" fn transport_factory(
 
 // callback used by smart transports to delegate an action to a
 // `SmartSubtransport` trait object.
+#[expect(clippy::unwrap_used, reason = "Not yet fixed")]
 extern "C" fn subtransport_action(
     stream: *mut *mut raw::git_smart_subtransport_stream,
     raw_transport: *mut raw::git_smart_subtransport,
@@ -372,6 +375,7 @@ extern "C" fn stream_write(
     }
 }
 
+#[expect(clippy::unwrap_used, reason = "Not yet fixed")]
 unsafe fn set_err_io(e: &io::Error) {
     let s = CString::new(e.to_string()).unwrap();
     raw::git_error_set_str(raw::GIT_ERROR_NET as c_int, s.as_ptr());

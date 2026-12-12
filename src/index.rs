@@ -420,6 +420,7 @@ impl Index {
     }
 
     /// Get one of the entries in the index by its path.
+    #[expect(clippy::unwrap_used, reason = "Not yet fixed")]
     pub fn get_path(&self, path: &Path, stage: i32) -> Option<IndexEntry> {
         let path = path_to_repo_path(path).unwrap();
         let ptr = unsafe { call!(raw::git_index_get_bypath(self.raw, path, stage as c_int)) };
@@ -744,6 +745,7 @@ impl<'index> Binding for IndexConflicts<'index> {
     }
 }
 
+#[expect(clippy::unwrap_used, reason = "Not yet fixed")]
 extern "C" fn index_matched_path_cb(
     path: *const c_char,
     matched_pathspec: *const c_char,
@@ -774,6 +776,7 @@ impl<'index> Drop for IndexConflicts<'index> {
 
 impl<'index> Iterator for IndexEntries<'index> {
     type Item = IndexEntry;
+    #[expect(clippy::unwrap_used, reason = "Not yet fixed")]
     fn next(&mut self) -> Option<IndexEntry> {
         self.range.next().map(|i| self.index.get(i).unwrap())
     }

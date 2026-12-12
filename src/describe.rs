@@ -29,6 +29,7 @@ pub struct DescribeFormatOptions {
 
 impl<'repo> Describe<'repo> {
     /// Prints this describe result, returning the result as a string.
+    #[expect(clippy::unwrap_used, reason = "Not yet fixed")]
     pub fn format(&self, opts: Option<&DescribeFormatOptions>) -> Result<String, Error> {
         let buf = Buf::new();
         let opts = opts.map(|o| &o.raw as *const _).unwrap_or(ptr::null());
@@ -67,6 +68,7 @@ impl Default for DescribeFormatOptions {
 
 impl DescribeFormatOptions {
     /// Creates a new blank set of formatting options for a description.
+    #[expect(clippy::unwrap_used, reason = "Not yet fixed")]
     pub fn new() -> DescribeFormatOptions {
         let mut opts = DescribeFormatOptions {
             raw: unsafe { mem::zeroed() },
@@ -110,6 +112,7 @@ impl Default for DescribeOptions {
 
 impl DescribeOptions {
     /// Creates a new blank set of formatting options for a description.
+    #[expect(clippy::unwrap_used, reason = "Not yet fixed")]
     pub fn new() -> DescribeOptions {
         let mut opts = DescribeOptions {
             raw: unsafe { mem::zeroed() },

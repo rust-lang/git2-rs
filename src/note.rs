@@ -34,6 +34,7 @@ impl<'repo> Note<'repo> {
     }
 
     /// Get the note message, in bytes.
+    #[expect(clippy::unwrap_used, reason = "Not yet fixed")]
     pub fn message_bytes(&self) -> &[u8] {
         unsafe { crate::opt_bytes(self, raw::git_note_message(&*self.raw)).unwrap() }
     }

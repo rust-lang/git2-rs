@@ -41,6 +41,7 @@ impl<'string> AttrValue<'string> {
     ///
     /// This function always returns [`AttrValue::String`] and never returns [`AttrValue::Bytes`]
     /// when the attribute is set to a string.
+    #[expect(clippy::unwrap_used, reason = "Not yet fixed")]
     pub fn from_string(value: Option<&'string str>) -> Self {
         from_value!(value => Self::String(value.unwrap()))
     }
@@ -62,6 +63,7 @@ impl<'string> AttrValue<'string> {
 
     /// Returns the state of an attribute just like [`AttrValue::from_bytes`], but skips UTF-8
     /// validation and always returns [`AttrValue::Bytes`] when it's set to a string.
+    #[expect(clippy::unwrap_used, reason = "Not yet fixed")]
     pub fn always_bytes(value: Option<&'string [u8]>) -> Self {
         from_value!(value => Self::Bytes(value.unwrap()))
     }

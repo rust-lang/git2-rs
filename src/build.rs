@@ -259,6 +259,7 @@ impl<'cb> RepoBuilder<'cb> {
     }
 }
 
+#[expect(clippy::unwrap_used, reason = "Not yet fixed")]
 extern "C" fn remote_create_cb(
     out: *mut *mut raw::git_remote,
     repo: *mut raw::git_repository,
@@ -502,6 +503,7 @@ impl<'cb> CheckoutBuilder<'cb> {
     }
 
     /// Set the directory to check out to
+    #[expect(clippy::unwrap_used, reason = "Not yet fixed")]
     pub fn target_dir(&mut self, dst: &Path) -> &mut CheckoutBuilder<'cb> {
         // Normal file path OK (does not need Windows conversion).
         self.target_dir = Some(dst.into_c_string().unwrap());

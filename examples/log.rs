@@ -75,6 +75,7 @@ struct Args {
     arg_spec: Vec<String>,
 }
 
+#[expect(clippy::unwrap_used, reason = "Not yet fixed")]
 fn run(args: &Args) -> Result<(), Error> {
     let path = args.flag_git_dir.as_ref().map(|s| &s[..]).unwrap_or(".");
     let repo = Repository::open(path)?;
@@ -252,6 +253,7 @@ fn print_commit(commit: &Commit) {
     println!();
 }
 
+#[expect(clippy::unwrap_used, reason = "Not yet fixed")]
 fn print_time(time: &Time, prefix: &str) {
     let offset = time.offset_minutes();
     let (hours, minutes) = (offset / 60, offset % 60);

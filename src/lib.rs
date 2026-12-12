@@ -919,6 +919,7 @@ fn opt_cstr<T: IntoCString>(o: Option<T>) -> Result<Option<CString>, Error> {
 
 impl ObjectType {
     /// Convert an object type to its string representation.
+    #[expect(clippy::unwrap_used, reason = "Not yet fixed")]
     pub fn str(&self) -> &'static str {
         let data;
         unsafe {

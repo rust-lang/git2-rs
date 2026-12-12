@@ -72,6 +72,7 @@ impl<'repo> std::fmt::Debug for Blob<'repo> {
 }
 
 impl<'repo> Clone for Blob<'repo> {
+    #[expect(clippy::unwrap_used, reason = "Not yet fixed")]
     fn clone(&self) -> Self {
         self.as_object().clone().into_blob().ok().unwrap()
     }

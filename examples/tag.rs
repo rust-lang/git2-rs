@@ -40,6 +40,7 @@ struct Args {
     flag_message: Option<String>,
 }
 
+#[expect(clippy::unwrap_used, reason = "Not yet fixed")]
 fn run(args: &Args) -> Result<(), Error> {
     let repo = Repository::open(".")?;
 
@@ -80,6 +81,7 @@ fn run(args: &Args) -> Result<(), Error> {
     Ok(())
 }
 
+#[expect(clippy::unwrap_used, reason = "Not yet fixed")]
 fn print_tag(tag: &Tag, args: &Args) {
     print!("{:<16}", tag.name().unwrap());
     if args.flag_n.is_some() {

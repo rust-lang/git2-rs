@@ -46,6 +46,7 @@ struct Args {
     flag_object_format: Option<ObjectFormat>,
 }
 
+#[expect(clippy::unwrap_used, reason = "Not yet fixed")]
 fn run(args: &Args) -> Result<(), Error> {
     let mut path = PathBuf::from(&args.arg_directory);
     let repo = if !args.flag_bare

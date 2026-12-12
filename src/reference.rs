@@ -65,6 +65,7 @@ impl<'repo> Reference<'repo> {
     /// [`ReferenceFormat::ALLOW_ONELEVEL`]:
     ///     struct.ReferenceFormat#associatedconstant.ALLOW_ONELEVEL
     /// [`Reference::normalize_name`]: struct.Reference#method.normalize_name
+    #[expect(clippy::unwrap_used, reason = "Not yet fixed")]
     pub fn is_valid_name(refname: &str) -> bool {
         crate::init();
         let refname = match CString::new(refname) {
@@ -154,6 +155,7 @@ impl<'repo> Reference<'repo> {
     ///     struct.ReferenceFormat#associatedconstant.REFSPEC_PATTERN
     /// [`Error`]: struct.Error
     /// [`ErrorCode::InvalidSpec`]: enum.ErrorCode#variant.InvalidSpec
+    #[expect(clippy::unwrap_used, reason = "Not yet fixed")]
     pub fn normalize_name(refname: &str, flags: ReferenceFormat) -> Result<String, Error> {
         crate::init();
         let mut dst = [0u8; GIT_REFNAME_MAX];
@@ -222,6 +224,7 @@ impl<'repo> Reference<'repo> {
     }
 
     /// Get the full name of a reference.
+    #[expect(clippy::unwrap_used, reason = "Not yet fixed")]
     pub fn name_bytes(&self) -> &[u8] {
         unsafe { crate::opt_bytes(self, raw::git_reference_name(&*self.raw)).unwrap() }
     }
@@ -235,6 +238,7 @@ impl<'repo> Reference<'repo> {
     }
 
     /// Get the full shorthand of a reference.
+    #[expect(clippy::unwrap_used, reason = "Not yet fixed")]
     pub fn shorthand_bytes(&self) -> &[u8] {
         unsafe { crate::opt_bytes(self, raw::git_reference_shorthand(&*self.raw)).unwrap() }
     }
@@ -499,6 +503,7 @@ impl<'repo> Drop for References<'repo> {
 
 impl<'repo, 'references> Iterator for ReferenceNames<'repo, 'references> {
     type Item = Result<&'references str, Error>;
+    #[expect(clippy::unwrap_used, reason = "Not yet fixed")]
     fn next(&mut self) -> Option<Result<&'references str, Error>> {
         let mut out = ptr::null();
         let bytes;
