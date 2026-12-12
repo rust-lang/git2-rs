@@ -1,0 +1,12 @@
+error[E0597]: `diff` does not live long enough
+  --> tests/compile_fail/pathspec_match_diff.rs:14:29
+   |
+11 |     let matches = {
+   |         ------- borrow later stored here
+12 |         let mut opts = DiffOptions::new();
+13 |         let diff = repo.diff_tree_to_workdir(None, Some(opts.include_untracked(true))).unwrap();
+   |             ---- binding `diff` declared here
+14 |         pathspec.match_diff(&diff, PathspecFlags::DEFAULT).unwrap()
+   |                             ^^^^^ borrowed value does not live long enough
+15 |     };
+   |     - `diff` dropped here while still borrowed
