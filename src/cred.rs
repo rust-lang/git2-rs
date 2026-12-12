@@ -1,5 +1,6 @@
 #[cfg(feature = "cred")]
 use log::{debug, trace};
+use std::ffi::CStr;
 use std::ffi::CString;
 use std::mem;
 use std::path::Path;
@@ -162,6 +163,23 @@ impl Cred {
     /// Return the type of credentials that this object represents.
     pub fn credtype(&self) -> raw::git_credential_t {
         unsafe { (*self.raw).credtype }
+    }
+
+    /// Borrow the username and password bytes of a plaintext credential.
+    ///
+    /// Returns `None` for other credential types.
+    pub fn userpass(&self) -> Option<(&[u8], &[u8])> {
+        if self.credtype() != raw::GIT_CREDENTIAL_USERPASS_PLAINTEXT {
+            return None;
+        }
+        unsafe {
+            // The credential owns them until its free callback runs.
+            let credential = &*(self.raw as *const raw::git_credential_userpass_plaintext);
+            Some((
+                CStr::from_ptr(credential.username).to_bytes(),
+                CStr::from_ptr(credential.password).to_bytes(),
+            ))
+        }
     }
 
     /// Unwrap access to the underlying raw pointer, canceling the destructor
@@ -521,6 +539,13 @@ mod test {
     #[test]
     fn smoke() {
         Cred::default().unwrap();
+    }
+
+    #[test]
+    fn userpass_checks_the_credential_type() {
+        let credential = Cred::userpass_plaintext("alice", "").unwrap();
+        assert_eq!(credential.userpass(), Some((&b"alice"[..], &b""[..])));
+        assert!(Cred::username("alice").unwrap().userpass().is_none());
     }
 
     #[test]
