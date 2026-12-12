@@ -21,6 +21,7 @@ fn handle_client(stream: TcpStream, working_dir: &Path) {
     let (path, query) = path.split_once('?').unwrap_or_else(|| (path, ""));
     let mut content_length = 0;
     let mut content_type = String::new();
+    let mut host = String::new();
     // Read headers.
     loop {
         let mut header = String::new();
@@ -35,9 +36,14 @@ fn handle_client(stream: TcpStream, working_dir: &Path) {
         match name.as_str() {
             "content-length" => content_length = value.trim().parse().unwrap_or(0),
             "content-type" => content_type = value.trim().to_owned(),
+            "host" => host = value.trim().to_owned(),
             _ => {}
         }
     }
+    // The server listens on a non-default port.
+    let addr = buf.get_ref().local_addr().unwrap();
+    assert_eq!(host, addr.to_string(), "unexpected `Host` header");
+
     let mut body = vec![0u8; content_length];
     if content_length > 0 {
         buf.read_exact(&mut body).unwrap();
