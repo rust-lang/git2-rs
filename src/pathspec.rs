@@ -60,11 +60,11 @@ impl Pathspec {
     /// pass `PATHSPEC_FAILURES_ONLY` in the flags) and may also contain the
     /// list of pathspecs with no match if the `PATHSPEC_FIND_FAILURES` flag is
     /// specified.
-    pub fn match_diff(
+    pub fn match_diff<'diff>(
         &self,
-        diff: &Diff<'_>,
+        diff: &'diff Diff<'_>,
         flags: PathspecFlags,
-    ) -> Result<PathspecMatchList<'_>, Error> {
+    ) -> Result<PathspecMatchList<'diff>, Error> {
         let mut ret = ptr::null_mut();
         unsafe {
             try_call!(raw::git_pathspec_match_diff(
