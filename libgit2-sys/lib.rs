@@ -1085,6 +1085,13 @@ pub struct git_credential {
     pub free: Option<extern "C" fn(*mut git_credential)>,
 }
 
+#[repr(C)]
+pub struct git_credential_userpass_plaintext {
+    pub parent: git_credential,
+    pub username: *mut c_char,
+    pub password: *mut c_char,
+}
+
 git_enum! {
     pub enum git_credential_t {
         GIT_CREDENTIAL_USERPASS_PLAINTEXT = 1 << 0,
@@ -2645,6 +2652,7 @@ extern "C" {
         proxy_opts: *const git_proxy_options,
         custom_headers: *const git_strarray,
     ) -> c_int;
+    pub fn git_remote_connect_options_dispose(opts: *mut git_remote_connect_options);
     pub fn git_remote_connected(remote: *const git_remote) -> c_int;
     pub fn git_remote_disconnect(remote: *mut git_remote) -> c_int;
     pub fn git_remote_add_fetch(
@@ -3663,6 +3671,8 @@ extern "C" {
     #[deprecated(since = "0.19.0", note = "use `git_credential_default_new`")]
     pub fn git_cred_default_new(out: *mut *mut git_credential) -> c_int;
     pub fn git_credential_default_new(out: *mut *mut git_credential) -> c_int;
+    pub fn git_credential_free(cred: *mut git_credential);
+    pub fn git_credential_get_username(cred: *mut git_credential) -> *const c_char;
     #[deprecated(since = "0.19.0", note = "use `git_credential_has_username`")]
     pub fn git_cred_has_username(cred: *mut git_credential) -> c_int;
     pub fn git_credential_has_username(cred: *mut git_credential) -> c_int;
@@ -4406,6 +4416,22 @@ extern "C" {
         out: *mut *mut git_transport,
         owner: *mut git_remote,
         payload: *mut c_void,
+    ) -> c_int;
+    pub fn git_transport_smart_certificate_check(
+        transport: *mut git_transport,
+        cert: *mut git_cert,
+        valid: c_int,
+        hostname: *const c_char,
+    ) -> c_int;
+    pub fn git_transport_smart_credentials(
+        out: *mut *mut git_credential,
+        transport: *mut git_transport,
+        user: *const c_char,
+        methods: c_int,
+    ) -> c_int;
+    pub fn git_transport_remote_connect_options(
+        out: *mut git_remote_connect_options,
+        transport: *mut git_transport,
     ) -> c_int;
 
     // describe
