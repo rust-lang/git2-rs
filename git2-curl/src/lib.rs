@@ -284,13 +284,12 @@ impl CurlSubtransport {
         }
         let agent = format!("git/1.0 (git2-curl {})", env!("CARGO_PKG_VERSION"));
 
-        // Parse our input URL to figure out the host
+        // Validate our input URL
         let url = format!("{}{}", self.base_url.lock().unwrap(), self.url_path);
         let parsed = Url::parse(&url).map_err(|_| self.err("invalid url, failed to parse"))?;
-        let host = match parsed.host_str() {
-            Some(host) => host,
-            None => return Err(self.err("invalid url, did not have a host")),
-        };
+        if parsed.host_str().is_none() {
+            return Err(self.err("invalid url, did not have a host"));
+        }
 
         // Prep the request
         debug!("request to {}", url);
@@ -307,7 +306,6 @@ impl CurlSubtransport {
             }
 
             let mut headers = List::new();
-            headers.append(&format!("Host: {}", host))?;
             if data.len() > 0 {
                 h.post_fields_copy(data)?;
                 headers.append(&format!(

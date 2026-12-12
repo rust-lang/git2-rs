@@ -42,7 +42,7 @@ fn handle_client(stream: TcpStream, working_dir: &Path) {
     }
     // The server listens on a non-default port.
     let addr = buf.get_ref().local_addr().unwrap();
-    assert_eq!(host, addr.ip().to_string(), "unexpected `Host` header");
+    assert_eq!(host, addr.to_string(), "unexpected `Host` header");
 
     let mut body = vec![0u8; content_length];
     if content_length > 0 {
