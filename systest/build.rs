@@ -15,6 +15,7 @@ fn main() {
     cfg.header("git2.h")
         .header("git2/sys/errors.h")
         .header("git2/sys/transport.h")
+        .header("git2/sys/remote.h")
         .header("git2/sys/refs.h")
         .header("git2/sys/refdb_backend.h")
         .header("git2/sys/odb_backend.h")
