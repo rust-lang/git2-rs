@@ -50,7 +50,7 @@ use curl::easy::{Easy, Easy2, Handler, InfoType, List, WriteError};
 use git2::transport::SmartSubtransportStream;
 use git2::transport::{Service, SmartSubtransport, Transport};
 use git2::Error;
-use log::{debug, info};
+use log::info;
 use url::Url;
 
 #[derive(Default)]
@@ -292,7 +292,6 @@ impl CurlSubtransport {
         }
 
         // Prep the request
-        debug!("request to {}", url);
         let mut h = self.handle.lock().unwrap();
         with_handle!(&mut *h, |h| {
             h.url(&url)?;
