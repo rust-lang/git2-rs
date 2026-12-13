@@ -506,9 +506,17 @@ extern "C" fn stream_write<S: SmartSubtransportStreamWithContext>(
 }
 
 unsafe fn set_err_io(e: &io::Error) -> c_int {
-    let s = CString::new(e.to_string()).unwrap();
-    raw::git_error_set_str(raw::GIT_ERROR_NET as c_int, s.as_ptr());
-    -2
+    let (code, class, message) = match e.get_ref().and_then(|cause| cause.downcast_ref::<Error>()) {
+        Some(error) if (error.raw_code() as c_int) < 0 => (
+            error.raw_code() as c_int,
+            error.raw_class(),
+            CString::new(error.message()),
+        ),
+        _ => (-2, raw::GIT_ERROR_NET, CString::new(e.to_string())),
+    };
+    let message = message.unwrap();
+    raw::git_error_set_str(class as c_int, message.as_ptr());
+    code
 }
 
 // callback used by smart transports to free a `SmartSubtransportStream`
@@ -642,10 +650,9 @@ mod tests {
         let error = connect(&mut remote, || Cred::userpass_plaintext("user", "pass")).unwrap_err();
         assert_eq!(error.code(), ErrorCode::Eof);
 
-        // The callback's error reaches the caller as a network error.
+        // The callback's error keeps its code and class.
         let error = connect(&mut remote, || Err(refused())).unwrap_err();
-        assert_eq!(error.class(), ErrorClass::Net);
-        assert!(error.message().contains("credentials refused"));
+        assert_eq!(error, refused());
     }
 
     #[test]
