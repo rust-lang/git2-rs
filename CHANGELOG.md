@@ -171,6 +171,9 @@
   they receive an empty slice instead.
   [#1267](https://github.com/rust-lang/git2-rs/pull/1267)
   [#1273](https://github.com/rust-lang/git2-rs/pull/1273)
+- `Repository::fetchhead_foreach` now includes unnamed entries. Both
+  `fetchhead_foreach` and `mergehead_foreach` propagate callback panics immediately.
+  [#1340](https://github.com/rust-lang/git2-rs/issues/1340)
 
 ### Documentation
 
