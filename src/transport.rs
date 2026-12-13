@@ -478,12 +478,7 @@ extern "C" fn stream_read<S: SmartSubtransportStreamWithContext>(
     });
     match ret {
         Some(Ok(_)) => 0,
-        Some(Err(e)) => {
-            unsafe {
-                set_err_io(&e);
-            }
-            -2
-        }
+        Some(Err(e)) => unsafe { set_err_io(&e) },
         None => -1,
     }
 }
@@ -505,19 +500,15 @@ extern "C" fn stream_write<S: SmartSubtransportStreamWithContext>(
     });
     match ret {
         Some(Ok(())) => 0,
-        Some(Err(e)) => {
-            unsafe {
-                set_err_io(&e);
-            }
-            -2
-        }
+        Some(Err(e)) => unsafe { set_err_io(&e) },
         None => -1,
     }
 }
 
-unsafe fn set_err_io(e: &io::Error) {
+unsafe fn set_err_io(e: &io::Error) -> c_int {
     let s = CString::new(e.to_string()).unwrap();
     raw::git_error_set_str(raw::GIT_ERROR_NET as c_int, s.as_ptr());
+    -2
 }
 
 // callback used by smart transports to free a `SmartSubtransportStream`
