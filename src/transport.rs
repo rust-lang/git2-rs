@@ -32,15 +32,14 @@ pub struct Transport {
 /// A smart subtransport is contained within an instance of a smart transport
 /// and is delegated to in order to actually conduct network activity to push or
 /// pull data from a remote.
-pub trait SmartSubtransport: Send + 'static {
+pub trait SmartSubtransport<S = Box<dyn SmartSubtransportStream>>: Send + 'static {
     /// Indicates that this subtransport will be performing the specified action
     /// on the specified URL.
     ///
     /// This function is responsible for making any network connections and
     /// returns a stream which can be read and written from in order to
     /// negotiate the git protocol.
-    fn action(&self, url: &str, action: Service)
-        -> Result<Box<dyn SmartSubtransportStream>, Error>;
+    fn action(&self, url: &str, action: Service) -> Result<S, Error>;
 
     /// Terminates a connection with the remote.
     ///
@@ -85,19 +84,19 @@ struct TransportData {
 /// Instance of a `git_smart_subtransport`, must use `#[repr(C)]` to ensure that
 /// the C fields come first.
 #[repr(C)]
-struct RawSmartSubtransport {
+struct RawSmartSubtransport<S> {
     raw: raw::git_smart_subtransport,
     stream: Option<*mut raw::git_smart_subtransport_stream>,
     rpc: bool,
-    obj: Box<dyn SmartSubtransport>,
+    obj: S,
 }
 
 /// Instance of a `git_smart_subtransport_stream`, must use `#[repr(C)]` to
 /// ensure that the C fields come first.
 #[repr(C)]
-struct RawSmartSubtransportStream {
+struct RawSmartSubtransportStream<S> {
     raw: raw::git_smart_subtransport_stream,
-    obj: Box<dyn SmartSubtransportStream>,
+    obj: S,
 }
 
 /// Add a custom transport definition, to be used in addition to the built-in
@@ -138,17 +137,29 @@ impl Transport {
     where
         S: SmartSubtransport,
     {
+        Self::smart_inner(remote, rpc, subtransport)
+    }
+
+    fn smart_inner<S, T>(
+        remote: &Remote<'_>,
+        rpc: bool,
+        subtransport: S,
+    ) -> Result<Transport, Error>
+    where
+        S: SmartSubtransport<T>,
+        T: SmartSubtransportStream,
+    {
         let mut ret = ptr::null_mut();
 
         let mut raw = Box::new(RawSmartSubtransport {
             raw: raw::git_smart_subtransport {
-                action: Some(subtransport_action),
-                close: Some(subtransport_close),
-                free: Some(subtransport_free),
+                action: Some(subtransport_action::<S, T>),
+                close: Some(subtransport_close::<S, T>),
+                free: Some(subtransport_free::<S>),
             },
             stream: None,
             rpc,
-            obj: Box::new(subtransport),
+            obj: subtransport,
         });
         let mut defn = raw::git_smart_subtransport_definition {
             callback: Some(smart_factory),
@@ -235,7 +246,7 @@ extern "C" fn transport_factory(
 
 // callback used by smart transports to delegate an action to a
 // `SmartSubtransport` trait object.
-extern "C" fn subtransport_action(
+extern "C" fn subtransport_action<S: SmartSubtransport<T>, T: SmartSubtransportStream>(
     stream: *mut *mut raw::git_smart_subtransport_stream,
     raw_transport: *mut raw::git_smart_subtransport,
     url: *const c_char,
@@ -255,7 +266,7 @@ extern "C" fn subtransport_action(
             n => panic!("unknown action: {}", n),
         };
 
-        let transport = unsafe { &mut *(raw_transport as *mut RawSmartSubtransport) };
+        let transport = unsafe { &mut *(raw_transport as *mut RawSmartSubtransport<S>) };
         // Note: we only need to generate if rpc is on. Else, for receive-pack and upload-pack
         // libgit2 reuses the stream generated for receive-pack-ls or upload-pack-ls.
         let generate_stream =
@@ -267,14 +278,14 @@ extern "C" fn subtransport_action(
             };
             unsafe {
                 *stream = mem::transmute::<
-                    Box<RawSmartSubtransportStream>,
+                    Box<RawSmartSubtransportStream<T>>,
                     *mut raw::git_smart_subtransport_stream,
                 >(Box::new(RawSmartSubtransportStream {
                     raw: raw::git_smart_subtransport_stream {
                         subtransport: raw_transport,
-                        read: Some(stream_read),
-                        write: Some(stream_write),
-                        free: Some(stream_free),
+                        read: Some(stream_read::<T>),
+                        write: Some(stream_write::<T>),
+                        free: Some(stream_free::<T>),
                     },
                     obj,
                 }));
@@ -295,9 +306,11 @@ extern "C" fn subtransport_action(
 
 // callback used by smart transports to close a `SmartSubtransport` trait
 // object.
-extern "C" fn subtransport_close(transport: *mut raw::git_smart_subtransport) -> c_int {
+extern "C" fn subtransport_close<S: SmartSubtransport<T>, T>(
+    transport: *mut raw::git_smart_subtransport,
+) -> c_int {
     let ret = panic::wrap(|| {
-        let transport = unsafe { &mut *(transport as *mut RawSmartSubtransport) };
+        let transport = unsafe { &mut *(transport as *mut RawSmartSubtransport<S>) };
         transport.obj.close()
     });
     match ret {
@@ -309,22 +322,22 @@ extern "C" fn subtransport_close(transport: *mut raw::git_smart_subtransport) ->
 
 // callback used by smart transports to free a `SmartSubtransport` trait
 // object.
-extern "C" fn subtransport_free(transport: *mut raw::git_smart_subtransport) {
+extern "C" fn subtransport_free<S>(transport: *mut raw::git_smart_subtransport) {
     let _ = panic::wrap(|| unsafe {
-        mem::transmute::<*mut raw::git_smart_subtransport, Box<RawSmartSubtransport>>(transport);
+        mem::transmute::<*mut raw::git_smart_subtransport, Box<RawSmartSubtransport<S>>>(transport);
     });
 }
 
 // callback used by smart transports to read from a `SmartSubtransportStream`
 // object.
-extern "C" fn stream_read(
+extern "C" fn stream_read<S: SmartSubtransportStream>(
     stream: *mut raw::git_smart_subtransport_stream,
     buffer: *mut c_char,
     buf_size: size_t,
     bytes_read: *mut size_t,
 ) -> c_int {
     let ret = panic::wrap(|| {
-        let transport = unsafe { &mut *(stream as *mut RawSmartSubtransportStream) };
+        let transport = unsafe { &mut *(stream as *mut RawSmartSubtransportStream<S>) };
         let buf = unsafe { slice::from_raw_parts_mut(buffer as *mut u8, buf_size as usize) };
         match transport.obj.read(buf) {
             Ok(n) => {
@@ -350,13 +363,13 @@ extern "C" fn stream_read(
 
 // callback used by smart transports to write to a `SmartSubtransportStream`
 // object.
-extern "C" fn stream_write(
+extern "C" fn stream_write<S: SmartSubtransportStream>(
     stream: *mut raw::git_smart_subtransport_stream,
     buffer: *const c_char,
     len: size_t,
 ) -> c_int {
     let ret = panic::wrap(|| {
-        let transport = unsafe { &mut *(stream as *mut RawSmartSubtransportStream) };
+        let transport = unsafe { &mut *(stream as *mut RawSmartSubtransportStream<S>) };
         let buf = unsafe { slice::from_raw_parts(buffer as *const u8, len as usize) };
         transport.obj.write_all(buf)
     });
@@ -379,9 +392,9 @@ unsafe fn set_err_io(e: &io::Error) {
 
 // callback used by smart transports to free a `SmartSubtransportStream`
 // object.
-extern "C" fn stream_free(stream: *mut raw::git_smart_subtransport_stream) {
+extern "C" fn stream_free<S>(stream: *mut raw::git_smart_subtransport_stream) {
     let _ = panic::wrap(|| unsafe {
-        mem::transmute::<*mut raw::git_smart_subtransport_stream, Box<RawSmartSubtransportStream>>(
+        mem::transmute::<*mut raw::git_smart_subtransport_stream, Box<RawSmartSubtransportStream<S>>>(
             stream,
         );
     });
