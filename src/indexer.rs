@@ -153,8 +153,6 @@ impl<'odb> Indexer<'odb> {
 
         let mut out = ptr::null_mut();
         let progress_cb: raw::git_indexer_progress_cb = Some(write_pack_progress_cb);
-        let progress_payload = Box::new(OdbPackwriterCb { cb: None });
-        let progress_payload_ptr = Box::into_raw(progress_payload);
 
         let mut opts = unsafe { mem::zeroed() };
         unsafe {
@@ -163,14 +161,25 @@ impl<'odb> Indexer<'odb> {
                 raw::GIT_INDEXER_OPTIONS_VERSION
             ));
         }
+
+        // Allocated only after the last early return above. From here on it is
+        // freed either below, if `git_indexer_new` fails, or in `Drop`.
+        let progress_payload = Box::new(OdbPackwriterCb { cb: None });
+        let progress_payload_ptr = Box::into_raw(progress_payload);
+
         opts.progress_cb = progress_cb;
         opts.progress_cb_payload = progress_payload_ptr as *mut c_void;
         opts.verify = verify.into();
         opts.mode = mode;
         opts.oid_type = format.raw();
         opts.odb = odb;
-        unsafe {
-            try_call!(raw::git_indexer_new(&mut out, path, &mut opts));
+        let rc = unsafe { raw::git_indexer_new(&mut out, path.as_ptr(), &mut opts) };
+        if let Err(e) = crate::call::c_try(rc) {
+            // SAFETY: the pointer comes from `Box::into_raw` above, and libgit2
+            // does not keep the payload when it fails to create the indexer.
+            drop(unsafe { Box::from_raw(progress_payload_ptr) });
+            crate::panic::check();
+            return Err(e);
         }
 
         Ok(Self {
