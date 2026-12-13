@@ -162,7 +162,7 @@ impl SmartSubtransportStreamWithContext for Box<dyn SmartSubtransportStream> {
         buf: &mut [u8],
         _: &mut TransportContext<'_>,
     ) -> io::Result<usize> {
-        Read::read(self, buf)
+        Read::read(self, buf).map_err(legacy_stream_error)
     }
 
     fn write_all_with_context(
@@ -170,8 +170,13 @@ impl SmartSubtransportStreamWithContext for Box<dyn SmartSubtransportStream> {
         buf: &[u8],
         _: &mut TransportContext<'_>,
     ) -> io::Result<()> {
-        Write::write_all(self, buf)
+        Write::write_all(self, buf).map_err(legacy_stream_error)
     }
+}
+
+// To keep the API backward compatible without breaking change.
+fn legacy_stream_error(error: io::Error) -> io::Error {
+    io::Error::other(error.to_string())
 }
 
 type TransportFactory = dyn Fn(&Remote<'_>) -> Result<Transport, Error> + Send + Sync + 'static;
