@@ -131,12 +131,16 @@ impl<'cb> StashApplyOptions<'cb> {
     {
         self.progress = Some(Box::new(callback) as Box<StashApplyProgressCb<'cb>>);
         self.raw_opts.progress_cb = Some(stash_apply_progress_cb);
-        self.raw_opts.progress_payload = self as *mut _ as *mut _;
         self
     }
 
     /// Pointer to a raw git_stash_apply_options
     pub fn raw(&mut self) -> &raw::git_stash_apply_options {
+        // Set the payload here instead of when the callback is registered, so
+        // that it still points at `self` if the options have been moved since.
+        if self.progress.is_some() {
+            self.raw_opts.progress_payload = self as *mut _ as *mut _;
+        }
         if let Some(opts) = self.checkout_options.as_mut() {
             unsafe {
                 opts.configure(&mut self.raw_opts.checkout_options);
@@ -288,6 +292,26 @@ mod tests {
             });
 
             repo.stash_apply(0, Some(&mut options)).unwrap();
+            assert!(count_stash(repo) == 1)
+        })
+    }
+
+    #[test]
+    fn stash_apply_progress_cb_after_options_moved() {
+        make_stash(|repo| {
+            let mut count = 0;
+            {
+                let mut options = StashApplyOptions::new();
+                options.progress_cb(|_progress| {
+                    count += 1;
+                    true
+                });
+                // Move the callback to another value after registering it.
+                let mut moved = StashApplyOptions::new();
+                std::mem::swap(&mut options, &mut moved);
+                repo.stash_apply(0, Some(&mut moved)).unwrap();
+            }
+            assert!(count > 0);
             assert!(count_stash(repo) == 1)
         })
     }
