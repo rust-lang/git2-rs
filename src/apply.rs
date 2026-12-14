@@ -124,7 +124,6 @@ impl<'cb> ApplyOptions<'cb> {
         self.hunk_cb = Some(Box::new(cb) as Box<HunkCB<'cb>>);
 
         self.raw.hunk_cb = Some(hunk_cb_c);
-        self.raw.payload = self as *mut _ as *mut _;
 
         self
     }
@@ -137,7 +136,6 @@ impl<'cb> ApplyOptions<'cb> {
         self.delta_cb = Some(Box::new(cb) as Box<DeltaCB<'cb>>);
 
         self.raw.delta_cb = Some(delta_cb_c);
-        self.raw.payload = self as *mut _ as *mut _;
 
         self
     }
@@ -149,6 +147,9 @@ impl<'cb> ApplyOptions<'cb> {
     /// The provided pointer must not be used to manipulate the options, and
     /// must not outlive the [`ApplyOptions`] instance.
     pub unsafe fn raw(&mut self) -> *const raw::git_apply_options {
+        // Set the payload here instead of when a callback is registered, so
+        // that it still points at `self` if the options have been moved since.
+        self.raw.payload = self as *mut _ as *mut _;
         &self.raw as *const _
     }
 }
@@ -213,6 +214,36 @@ mod tests {
                 true
             });
             t!(repo.apply(&diff, ApplyLocation::Index, Some(&mut opts)));
+        }
+        assert_eq!(count_delta, 1);
+        assert_eq!(count_hunks, 1);
+    }
+
+    #[test]
+    fn callbacks_after_options_moved() {
+        let file_path = Path::new("foo.txt");
+        let (td, repo) = crate::test::repo_init();
+        t!(t!(File::create(td.path().join(file_path))).write_all(b"bar"));
+        t!(t!(repo.index()).add_path(file_path));
+        t!(t!(File::create(td.path().join(file_path))).write_all(b"foo\nbar"));
+
+        let diff = t!(repo.diff_index_to_workdir(None, None));
+        let mut count_hunks = 0;
+        let mut count_delta = 0;
+        {
+            let mut opts = ApplyOptions::new();
+            opts.hunk_callback(|_hunk| {
+                count_hunks += 1;
+                true
+            });
+            opts.delta_callback(|_delta| {
+                count_delta += 1;
+                true
+            });
+            // Move the callbacks to another value after registering them.
+            let mut moved = ApplyOptions::new();
+            std::mem::swap(&mut opts, &mut moved);
+            t!(repo.apply(&diff, ApplyLocation::Index, Some(&mut moved)));
         }
         assert_eq!(count_delta, 1);
         assert_eq!(count_hunks, 1);
