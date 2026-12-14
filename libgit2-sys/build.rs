@@ -210,10 +210,12 @@ The build is now aborting. To disable, unset the variable or use `LIBGIT2_NO_VEN
 
         if windows {
             features.push_str("#define GIT_HTTPS_WINHTTP 1\n");
-        } else if target.contains("apple") {
-            features.push_str("#define GIT_HTTPS_SECURETRANSPORT 1\n");
         } else {
             features.push_str("#define GIT_HTTPS_OPENSSL 1\n");
+            if target.contains("apple") {
+                // OpenSSL does not read the system trust store on Apple platforms.
+                features.push_str("#define GIT_HTTPS_APPLE_SECTRUST 1\n");
+            }
             if let Some(path) = env::var_os("DEP_OPENSSL_INCLUDE") {
                 cfg.include(path);
             }
