@@ -612,9 +612,16 @@ bitflags! {
 }
 
 impl RevparseMode {
-    is_bit_set!(is_no_single, RevparseMode::SINGLE);
+    is_bit_set!(is_single, RevparseMode::SINGLE);
     is_bit_set!(is_range, RevparseMode::RANGE);
     is_bit_set!(is_merge_base, RevparseMode::MERGE_BASE);
+
+    /// Check if the [`RevparseMode::SINGLE`] flag is set.
+    ///
+    /// For clarity, prefer [`RevparseMode::is_single`], which is equivalent.
+    pub fn is_no_single(&self) -> bool {
+        self.is_single()
+    }
 }
 
 bitflags! {
