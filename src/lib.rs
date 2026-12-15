@@ -151,10 +151,10 @@ pub use crate::util::{Binding, IntoCString};
 pub use crate::version::Version;
 pub use crate::worktree::{Worktree, WorktreeAddOptions, WorktreeLockStatus, WorktreePruneOptions};
 
-// Create a convinience method on bitflag struct which checks the given flag
+// Create a convenience method on a bitflag struct which checks the given flag.
 macro_rules! is_bit_set {
     ($name:ident, $flag:expr) => {
-        #[doc = concat!("Check if the ", stringify!($flag), " is set.")]
+        #[doc = concat!("Check if the [`", stringify!($flag), "`] flag is set.")]
         pub fn $name(&self) -> bool {
             self.intersects($flag)
         }
