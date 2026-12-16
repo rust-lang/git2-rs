@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.18.9+1.9.8 - 2026-12-16
+[0.18.8...0.18.9](https://github.com/rust-lang/git2-rs/compare/libgit2-sys-0.18.8+1.9.7...libgit2-sys-0.18.9+1.9.8)
+
+### Changed
+
+- Updated to libgit2 [1.9.8](https://github.com/libgit2/libgit2/releases/tag/v1.9.8).
+  This is a security release. Visit the upstream release notes for details.
+
 ## 0.18.8+1.9.7 - 2026-08-21
 [0.18.7...0.18.8](https://github.com/rust-lang/git2-rs/compare/libgit2-sys-0.18.7+1.9.6...libgit2-sys-0.18.8+1.9.7)
 
