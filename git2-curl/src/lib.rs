@@ -227,7 +227,10 @@ unsafe fn register_handle(handle: Handle) {
     });
 }
 
-fn factory(remote: &git2::Remote<'_>, handle: Arc<Mutex<Handle>>) -> Result<Transport, Error> {
+fn factory<'remote>(
+    remote: &'remote git2::Remote<'_>,
+    handle: Arc<Mutex<Handle>>,
+) -> Result<Transport<'remote>, Error> {
     Transport::smart(
         remote,
         true,
