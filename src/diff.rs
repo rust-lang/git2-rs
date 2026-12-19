@@ -1525,6 +1525,46 @@ mod tests {
     use std::path::Path;
 
     #[test]
+    fn diff_index_to_workdir_with_stale_index_stat() {
+        let (_td, repo) = crate::test::repo_init();
+        let (staged, _current) = crate::test::stage_with_stale_stat(&repo, "foo");
+
+        t!(repo.diff_index_to_workdir(None, None));
+
+        let index = t!(crate::Index::open(&repo.path().join("index")));
+        let entry = index.get_path(Path::new("foo"), 0).unwrap();
+        assert_eq!(entry.mtime.seconds(), staged);
+    }
+
+    #[test]
+    fn diff_index_to_workdir_without_update_index() {
+        let (_td, repo) = crate::test::repo_init();
+        let (staged, _current) = crate::test::stage_with_stale_stat(&repo, "foo");
+
+        let mut opts = DiffOptions::new();
+        opts.update_index(false);
+        t!(repo.diff_index_to_workdir(None, Some(&mut opts)));
+
+        let index = t!(crate::Index::open(&repo.path().join("index")));
+        let entry = index.get_path(Path::new("foo"), 0).unwrap();
+        assert_eq!(entry.mtime.seconds(), staged);
+    }
+
+    #[test]
+    fn diff_index_to_workdir_update_index() {
+        let (_td, repo) = crate::test::repo_init();
+        let (_staged, current) = crate::test::stage_with_stale_stat(&repo, "foo");
+
+        let mut opts = DiffOptions::new();
+        opts.update_index(true);
+        t!(repo.diff_index_to_workdir(None, Some(&mut opts)));
+
+        let index = t!(crate::Index::open(&repo.path().join("index")));
+        let entry = index.get_path(Path::new("foo"), 0).unwrap();
+        assert_eq!(entry.mtime.seconds(), current);
+    }
+
+    #[test]
     fn smoke() {
         let (_td, repo) = crate::test::repo_init();
         let diff = repo.diff_tree_to_workdir(None, None).unwrap();

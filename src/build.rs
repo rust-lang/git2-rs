@@ -746,7 +746,8 @@ impl TreeUpdateBuilder {
 #[cfg(test)]
 mod tests {
     use super::{CheckoutBuilder, RepoBuilder, TreeUpdateBuilder};
-    use crate::{CheckoutNotificationType, FileMode, Repository};
+    use crate::util::Binding;
+    use crate::{raw, CheckoutNotificationType, FileMode, Repository};
     use std::fs;
     use std::path::Path;
     use tempfile::TempDir;
@@ -776,6 +777,24 @@ mod tests {
         let mut builder = RepoBuilder::new();
         builder.branch("foo").expect("Foo is a valid branch name");
         assert!(builder.clone(&url, &dst).is_err());
+    }
+
+    #[test]
+    fn remote_create_callback() {
+        let td = TempDir::new().unwrap();
+        let bare = td.path().join("bare");
+        Repository::init_bare(&bare).unwrap();
+
+        let mut names = Vec::new();
+        let mut builder = RepoBuilder::new();
+        builder.remote_create(|repo, name, url| {
+            names.push(name.to_owned());
+            repo.remote(name, url)
+        });
+        t!(builder.clone(&crate::test::path2url(&bare), &td.path().join("foo")));
+        drop(builder);
+
+        assert_eq!(names, ["origin"]);
     }
 
     #[test]
@@ -845,6 +864,85 @@ mod tests {
         });
         repo.checkout_index(Some(&mut index), Some(&mut checkout_opts))
             .unwrap();
+    }
+
+    #[test]
+    fn configure_overrides_callback_payloads() {
+        let (_td, repo) = crate::test::repo_init();
+        crate::test::commit(&repo);
+        let cd = TempDir::new().unwrap();
+
+        let mut called = false;
+        let mut opts = CheckoutBuilder::new();
+        opts.target_dir(cd.path())
+            .force()
+            .progress(|_, _, _| called = true);
+        // A builder without callbacks, standing in for a payload `opts` already holds.
+        let mut other = CheckoutBuilder::new();
+        unsafe {
+            let mut raw_opts = std::mem::zeroed();
+            let version = raw::GIT_CHECKOUT_OPTIONS_VERSION;
+            assert_eq!(raw::git_checkout_options_init(&mut raw_opts, version), 0);
+            raw_opts.progress_payload = (&mut other as *mut CheckoutBuilder<'_>).cast();
+            opts.configure(&mut raw_opts);
+            assert_eq!(raw::git_checkout_head(repo.raw(), &raw_opts), 0);
+        }
+        drop(opts);
+
+        assert!(called);
+    }
+
+    #[test]
+    fn configure_keeps_other_callbacks() {
+        let (_td, repo) = crate::test::repo_init();
+        crate::test::commit(&repo);
+        fs::write(repo.workdir().unwrap().join("foo"), "changed").unwrap();
+
+        let mut progressed = false;
+        let mut notified = false;
+        let mut progress = CheckoutBuilder::new();
+        progress.force().progress(|_, _, _| progressed = true);
+        let mut notify = CheckoutBuilder::new();
+        notify
+            .force()
+            .notify_on(CheckoutNotificationType::all())
+            .notify(|_, _, _, _, _| {
+                notified = true;
+                true
+            });
+        // Each builder installs one callback on the same options.
+        unsafe {
+            let mut raw_opts = std::mem::zeroed();
+            let version = raw::GIT_CHECKOUT_OPTIONS_VERSION;
+            assert_eq!(raw::git_checkout_options_init(&mut raw_opts, version), 0);
+            progress.configure(&mut raw_opts);
+            notify.configure(&mut raw_opts);
+            assert_eq!(raw::git_checkout_head(repo.raw(), &raw_opts), 0);
+        }
+        drop(progress);
+        drop(notify);
+
+        assert!(progressed);
+        assert!(notified);
+    }
+
+    #[test]
+    fn progress_callback() {
+        let (_td, repo) = crate::test::repo_init();
+        crate::test::commit(&repo);
+        let cd = TempDir::new().unwrap();
+
+        let mut calls = Vec::new();
+        let mut opts = CheckoutBuilder::new();
+        opts.target_dir(cd.path())
+            .force()
+            .progress(|path, completed, total| {
+                calls.push((path.map(Path::to_path_buf), completed, total));
+            });
+        t!(repo.checkout_head(Some(&mut opts)));
+        drop(opts);
+
+        assert_eq!(calls, vec![(None, 0, 1), (Some("foo".into()), 1, 1)]);
     }
 
     #[test]

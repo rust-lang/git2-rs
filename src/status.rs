@@ -406,6 +406,100 @@ mod tests {
     }
 
     #[test]
+    fn statuses_ignore_status_config() {
+        let (td, repo) = crate::test::repo_init();
+        let mut config = t!(repo.config());
+        t!(config.set_bool("status.renames", true));
+
+        // Stage a rename, and leave an untracked file in a new directory.
+        t!(std::fs::write(td.path().join("old"), "content\n"));
+        let mut index = t!(repo.index());
+        t!(index.add_path(Path::new("old")));
+        let tree = t!(repo.find_tree(t!(index.write_tree())));
+        let sig = t!(repo.signature());
+        let head = t!(t!(repo.head()).peel_to_commit());
+        t!(repo.commit(Some("HEAD"), &sig, &sig, "old", &tree, &[&head]));
+        t!(std::fs::rename(
+            td.path().join("old"),
+            td.path().join("new")
+        ));
+        t!(index.remove_path(Path::new("old")));
+        t!(index.add_path(Path::new("new")));
+        t!(index.write());
+        t!(std::fs::create_dir(td.path().join("dir")));
+        t!(File::create(td.path().join("dir/untracked")));
+
+        let entries = |opts: Option<&mut StatusOptions>| {
+            let statuses = t!(repo.statuses(opts));
+            let mut entries: Vec<_> = statuses
+                .iter()
+                .map(|e| (e.path().unwrap().to_owned(), e.status()))
+                .collect();
+            entries.sort();
+            entries
+        };
+
+        t!(config.set_str("status.showUntrackedFiles", "all"));
+        assert_eq!(
+            entries(Some(&mut StatusOptions::new())),
+            [
+                ("new".to_owned(), crate::Status::INDEX_NEW),
+                ("old".to_owned(), crate::Status::INDEX_DELETED),
+            ]
+        );
+
+        t!(config.set_str("status.showUntrackedFiles", "no"));
+        assert_eq!(
+            entries(None),
+            [
+                ("dir/untracked".to_owned(), crate::Status::WT_NEW),
+                ("new".to_owned(), crate::Status::INDEX_NEW),
+                ("old".to_owned(), crate::Status::INDEX_DELETED),
+            ]
+        );
+    }
+
+    #[test]
+    fn statuses_with_stale_index_stat() {
+        let (_td, repo) = crate::test::repo_init();
+        let (staged, _current) = crate::test::stage_with_stale_stat(&repo, "foo");
+
+        t!(repo.statuses(None));
+
+        let index = t!(crate::Index::open(&repo.path().join("index")));
+        let entry = index.get_path(Path::new("foo"), 0).unwrap();
+        assert_eq!(entry.mtime.seconds(), staged);
+    }
+
+    #[test]
+    fn statuses_without_update_index() {
+        let (_td, repo) = crate::test::repo_init();
+        let (staged, _current) = crate::test::stage_with_stale_stat(&repo, "foo");
+
+        let mut opts = StatusOptions::new();
+        opts.update_index(false);
+        t!(repo.statuses(Some(&mut opts)));
+
+        let index = t!(crate::Index::open(&repo.path().join("index")));
+        let entry = index.get_path(Path::new("foo"), 0).unwrap();
+        assert_eq!(entry.mtime.seconds(), staged);
+    }
+
+    #[test]
+    fn statuses_update_index() {
+        let (_td, repo) = crate::test::repo_init();
+        let (_staged, current) = crate::test::stage_with_stale_stat(&repo, "foo");
+
+        let mut opts = StatusOptions::new();
+        opts.update_index(true);
+        t!(repo.statuses(Some(&mut opts)));
+
+        let index = t!(crate::Index::open(&repo.path().join("index")));
+        let entry = index.get_path(Path::new("foo"), 0).unwrap();
+        assert_eq!(entry.mtime.seconds(), current);
+    }
+
+    #[test]
     fn gitignore() {
         let (td, repo) = crate::test::repo_init();
         t!(t!(File::create(td.path().join(".gitignore"))).write_all(b"foo\n"));
