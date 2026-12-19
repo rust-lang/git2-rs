@@ -151,10 +151,10 @@ pub use crate::util::{Binding, IntoCString};
 pub use crate::version::Version;
 pub use crate::worktree::{Worktree, WorktreeAddOptions, WorktreeLockStatus, WorktreePruneOptions};
 
-// Create a convinience method on bitflag struct which checks the given flag
+// Create a convenience method on a bitflag struct which checks the given flag.
 macro_rules! is_bit_set {
     ($name:ident, $flag:expr) => {
-        #[doc = concat!("Check if the ", stringify!($flag), " is set.")]
+        #[doc = concat!("Check if the [`", stringify!($flag), "`] flag is set.")]
         pub fn $name(&self) -> bool {
             self.intersects($flag)
         }
@@ -612,9 +612,17 @@ bitflags! {
 }
 
 impl RevparseMode {
-    is_bit_set!(is_no_single, RevparseMode::SINGLE);
+    is_bit_set!(is_single, RevparseMode::SINGLE);
     is_bit_set!(is_range, RevparseMode::RANGE);
     is_bit_set!(is_merge_base, RevparseMode::MERGE_BASE);
+
+    /// Check if the [`RevparseMode::SINGLE`] flag is set.
+    ///
+    /// For clarity, prefer [`RevparseMode::is_single`], which is equivalent.
+    #[deprecated(since = "0.22.0", note = "use `RevparseMode::is_single` instead")]
+    pub fn is_no_single(&self) -> bool {
+        self.is_single()
+    }
 }
 
 bitflags! {
