@@ -755,10 +755,18 @@ impl DiffOptions {
 
     /// When diff finds a file in the working directory with stat information
     /// different from the index, but the OID ends up being the same, write the
-    /// correct stat information into the index. Note: without this flag, diff
-    /// will always leave the index untouched.
+    /// correct stat information into the index.
+    ///
+    /// When enabled, failing to update the index fails the diff.
+    /// When disabled, the index is left untouched.
+    /// When not set, the index is updated on a best-effort basis.
     pub fn update_index(&mut self, update: bool) -> &mut DiffOptions {
-        self.flag(raw::GIT_DIFF_UPDATE_INDEX, update)
+        self.raw.update_index = if update {
+            raw::GIT_INDEX_UPDATE_REQUIRED
+        } else {
+            raw::GIT_INDEX_UPDATE_NONE
+        };
+        self
     }
 
     /// Include unreadable files in the diff
@@ -1527,13 +1535,13 @@ mod tests {
     #[test]
     fn diff_index_to_workdir_with_stale_index_stat() {
         let (_td, repo) = crate::test::repo_init();
-        let (staged, _current) = crate::test::stage_with_stale_stat(&repo, "foo");
+        let (_staged, current) = crate::test::stage_with_stale_stat(&repo, "foo");
 
         t!(repo.diff_index_to_workdir(None, None));
 
         let index = t!(crate::Index::open(&repo.path().join("index")));
         let entry = index.get_path(Path::new("foo"), 0).unwrap();
-        assert_eq!(entry.mtime.seconds(), staged);
+        assert_eq!(entry.mtime.seconds(), current);
     }
 
     #[test]

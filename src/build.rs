@@ -605,20 +605,22 @@ extern "C" fn progress_cb(
     completed: size_t,
     total: size_t,
     data: *mut c_void,
-) {
+) -> c_int {
     panic::wrap(|| {
         let payload = unsafe { &mut *(data as *mut CheckoutBuilder<'_>) };
         let callback = match payload.progress {
             Some(ref mut c) => c,
-            None => return,
+            None => return 0,
         };
         let path = if path.is_null() {
             None
         } else {
             Some(util::bytes2path(unsafe { CStr::from_ptr(path) }.to_bytes()))
         };
-        callback(path, completed as usize, total as usize)
-    });
+        callback(path, completed as usize, total as usize);
+        0
+    })
+    .unwrap_or(-1)
 }
 
 extern "C" fn notify_cb(
@@ -665,10 +667,10 @@ extern "C" fn notify_cb(
         if keep_going {
             0
         } else {
-            1
+            -1
         }
     })
-    .unwrap_or(2)
+    .unwrap_or(-1)
 }
 
 unsafe impl Send for TreeUpdateBuilder {}
@@ -867,6 +869,21 @@ mod tests {
     }
 
     #[test]
+    fn notify_callback_cancels() {
+        let (_td, repo) = crate::test::repo_init();
+        crate::test::commit(&repo);
+        let foo = repo.workdir().unwrap().join("foo");
+        fs::write(&foo, "changed").unwrap();
+
+        let mut opts = CheckoutBuilder::new();
+        opts.force()
+            .notify_on(CheckoutNotificationType::all())
+            .notify(|_, _, _, _, _| false);
+        assert!(repo.checkout_head(Some(&mut opts)).is_err());
+        assert_eq!(fs::read_to_string(&foo).unwrap(), "changed");
+    }
+
+    #[test]
     fn configure_overrides_callback_payloads() {
         let (_td, repo) = crate::test::repo_init();
         crate::test::commit(&repo);
@@ -942,7 +959,15 @@ mod tests {
         t!(repo.checkout_head(Some(&mut opts)));
         drop(opts);
 
-        assert_eq!(calls, vec![(None, 0, 1), (Some("foo".into()), 1, 1)]);
+        assert_eq!(
+            calls,
+            vec![
+                (Some("foo".into()), 0, 0),
+                (Some("foo".into()), 0, 0),
+                (None, 0, 1),
+                (Some("foo".into()), 1, 1),
+            ]
+        );
     }
 
     #[test]
