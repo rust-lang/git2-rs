@@ -164,7 +164,7 @@ impl<'odb> Indexer<'odb> {
             ));
         }
         opts.progress_cb = progress_cb;
-        opts.progress_cb_payload = progress_payload_ptr as *mut c_void;
+        opts.payload = progress_payload_ptr as *mut c_void;
         opts.verify = verify.into();
         opts.mode = mode;
         opts.oid_type = format.raw();

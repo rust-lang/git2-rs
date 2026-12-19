@@ -245,7 +245,7 @@ impl<'cb> RepoBuilder<'cb> {
 
         if let Some(ref mut callback) = self.remote_create {
             opts.remote_cb = Some(remote_create_cb);
-            opts.remote_cb_payload = callback as *mut _ as *mut _;
+            opts.payload = callback as *mut _ as *mut _;
         }
 
         let url = CString::new(url)?;
