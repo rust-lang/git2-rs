@@ -1,0 +1,8 @@
+error[E0515]: cannot return value referencing local variable `mirror`
+  --> tests/compile_fail/transport_register.rs:25:13
+   |
+25 |             Transport::smart(&mirror, true, DummySubtransport)
+   |             ^^^^^^^^^^^^^^^^^-------^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |             |                |
+   |             |                `mirror` is borrowed here
+   |             returns a value referencing data owned by the current function

@@ -4,6 +4,7 @@ use libc::{c_char, c_int, c_uint, c_void, size_t};
 use std::ffi::{CStr, CString};
 use std::io;
 use std::io::prelude::*;
+use std::marker::PhantomData;
 use std::mem;
 use std::ptr;
 use std::slice;
@@ -23,9 +24,10 @@ use crate::Remote;
 /// This transport is a representation of the raw transport underneath it, which
 /// is similar to a trait object in Rust.
 #[allow(missing_copy_implementations)]
-pub struct Transport {
+pub struct Transport<'remote> {
     raw: *mut raw::git_transport,
     owned: bool,
+    remote: PhantomData<&'remote ()>,
 }
 
 /// Interface used by smart transports.
@@ -179,7 +181,10 @@ fn legacy_stream_error(error: io::Error) -> io::Error {
     io::Error::other(error.to_string())
 }
 
-type TransportFactory = dyn Fn(&Remote<'_>) -> Result<Transport, Error> + Send + Sync + 'static;
+type TransportFactory = dyn for<'remote> Fn(&'remote Remote<'_>) -> Result<Transport<'remote>, Error>
+    + Send
+    + Sync
+    + 'static;
 
 /// Boxed data payload used for registering new transports.
 ///
@@ -217,7 +222,10 @@ struct RawSmartSubtransportStream<S> {
 /// to creation of other transports.
 pub unsafe fn register<F>(prefix: &str, factory: F) -> Result<(), Error>
 where
-    F: Fn(&Remote<'_>) -> Result<Transport, Error> + Send + Sync + 'static,
+    F: for<'remote> Fn(&'remote Remote<'_>) -> Result<Transport<'remote>, Error>
+        + Send
+        + Sync
+        + 'static,
 {
     crate::init();
     let mut data = Box::new(TransportData {
@@ -231,7 +239,7 @@ where
     Ok(())
 }
 
-impl Transport {
+impl<'remote> Transport<'remote> {
     /// Creates a new transport which will use the "smart" transport protocol
     /// for transferring data.
     ///
@@ -242,7 +250,11 @@ impl Transport {
     ///
     /// The `rpc` argument is `true` if the protocol is stateless, false
     /// otherwise. For example `http://` is stateless but `git://` is not.
-    pub fn smart<S>(remote: &Remote<'_>, rpc: bool, subtransport: S) -> Result<Transport, Error>
+    pub fn smart<S>(
+        remote: &'remote Remote<'_>,
+        rpc: bool,
+        subtransport: S,
+    ) -> Result<Transport<'remote>, Error>
     where
         S: SmartSubtransport,
     {
@@ -252,9 +264,9 @@ impl Transport {
     /// Create a stateless smart transport
     /// whose streams can invoke remote callbacks during I/O.
     pub fn smart_rpc_with_context<S, T>(
-        remote: &Remote<'_>,
+        remote: &'remote Remote<'_>,
         subtransport: S,
-    ) -> Result<Transport, Error>
+    ) -> Result<Transport<'remote>, Error>
     where
         S: SmartSubtransport<T>,
         T: SmartSubtransportStreamWithContext,
@@ -263,10 +275,10 @@ impl Transport {
     }
 
     fn smart_inner<S, T>(
-        remote: &Remote<'_>,
+        remote: &'remote Remote<'_>,
         rpc: bool,
         subtransport: S,
-    ) -> Result<Transport, Error>
+    ) -> Result<Transport<'remote>, Error>
     where
         S: SmartSubtransport<T>,
         T: SmartSubtransportStreamWithContext,
@@ -309,6 +321,7 @@ impl Transport {
         return Ok(Transport {
             raw: ret,
             owned: true,
+            remote: PhantomData,
         });
 
         extern "C" fn smart_factory<S>(
@@ -326,7 +339,7 @@ impl Transport {
     }
 }
 
-impl Drop for Transport {
+impl Drop for Transport<'_> {
     fn drop(&mut self) {
         if self.owned {
             unsafe { (*self.raw).free.unwrap()(self.raw) }
@@ -355,7 +368,7 @@ extern "C" fn transport_factory(
             remote: Some(unsafe { Binding::from_raw(owner) }),
         };
         let data = unsafe { &mut *(param as *mut TransportData) };
-        match (data.factory)(remote.remote.as_ref().unwrap()) {
+        let rc = match (data.factory)(remote.remote.as_ref().unwrap()) {
             Ok(mut transport) => {
                 unsafe {
                     *out = transport.raw;
@@ -364,7 +377,8 @@ extern "C" fn transport_factory(
                 0
             }
             Err(e) => (unsafe { e.raw_set_git_error() }) as c_int,
-        }
+        };
+        rc
     })
     .unwrap_or(-1)
 }
