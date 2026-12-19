@@ -159,7 +159,8 @@ pub enum git_treebuilder {}
 pub enum git_push {}
 pub enum git_note {}
 pub enum git_note_iterator {}
-pub enum git_status_list {}
+pub enum git_status {}
+pub type git_status_list = git_status;
 pub enum git_pathspec {}
 pub enum git_pathspec_match_list {}
 pub enum git_diff {}
@@ -723,18 +724,27 @@ git_enum! {
         GIT_STATUS_INDEX_DELETED = 1 << 2,
         GIT_STATUS_INDEX_RENAMED = 1 << 3,
         GIT_STATUS_INDEX_TYPECHANGE = 1 << 4,
+        GIT_STATUS_INDEX_COPIED = 1 << 5,
 
-        GIT_STATUS_WT_NEW = 1 << 7,
-        GIT_STATUS_WT_MODIFIED = 1 << 8,
-        GIT_STATUS_WT_DELETED = 1 << 9,
-        GIT_STATUS_WT_TYPECHANGE = 1 << 10,
-        GIT_STATUS_WT_RENAMED = 1 << 11,
-        GIT_STATUS_WT_UNREADABLE = 1 << 12,
+        GIT_STATUS_WORKDIR_NEW = 1 << 7,
+        GIT_STATUS_WORKDIR_MODIFIED = 1 << 8,
+        GIT_STATUS_WORKDIR_DELETED = 1 << 9,
+        GIT_STATUS_WORKDIR_TYPECHANGE = 1 << 10,
+        GIT_STATUS_WORKDIR_RENAMED = 1 << 11,
+        GIT_STATUS_WORKDIR_UNREADABLE = 1 << 12,
+        GIT_STATUS_WORKDIR_COPIED = 1 << 13,
 
         GIT_STATUS_IGNORED = 1 << 14,
         GIT_STATUS_CONFLICTED = 1 << 15,
     }
 }
+
+pub const GIT_STATUS_WT_NEW: git_status_t = GIT_STATUS_WORKDIR_NEW;
+pub const GIT_STATUS_WT_MODIFIED: git_status_t = GIT_STATUS_WORKDIR_MODIFIED;
+pub const GIT_STATUS_WT_DELETED: git_status_t = GIT_STATUS_WORKDIR_DELETED;
+pub const GIT_STATUS_WT_TYPECHANGE: git_status_t = GIT_STATUS_WORKDIR_TYPECHANGE;
+pub const GIT_STATUS_WT_RENAMED: git_status_t = GIT_STATUS_WORKDIR_RENAMED;
+pub const GIT_STATUS_WT_UNREADABLE: git_status_t = GIT_STATUS_WORKDIR_UNREADABLE;
 
 git_enum! {
     pub enum git_status_option_t {
@@ -818,6 +828,9 @@ git_enum! {
         GIT_DELTA_CONFLICTED,
     }
 }
+
+pub type git_status_cb =
+    Option<extern "C" fn(path: *const c_char, status_flags: c_uint, payload: *mut c_void) -> c_int>;
 
 #[repr(C)]
 pub struct git_status_options {
@@ -2847,16 +2860,26 @@ extern "C" {
     pub fn git_signature_dup(dest: *mut *mut git_signature, sig: *const git_signature) -> c_int;
 
     // status
+    pub fn git_status_workdir(
+        out: *mut *mut git_status,
+        repo: *mut git_repository,
+        opts: *const git_status_options,
+    ) -> c_int;
+    pub fn git_status_workdir_foreach(
+        repo: *mut git_repository,
+        opts: *const git_status_options,
+        callback: git_status_cb,
+        payload: *mut c_void,
+    ) -> c_int;
+    pub fn git_status_entrycount(status: *mut git_status) -> size_t;
+    pub fn git_status_free(status: *mut git_status);
     pub fn git_status_list_new(
         out: *mut *mut git_status_list,
         repo: *mut git_repository,
         options: *const git_status_options,
     ) -> c_int;
     pub fn git_status_list_entrycount(list: *mut git_status_list) -> size_t;
-    pub fn git_status_byindex(
-        statuslist: *mut git_status_list,
-        idx: size_t,
-    ) -> *const git_status_entry;
+    pub fn git_status_byindex(status: *mut git_status, idx: size_t) -> *const git_status_entry;
     pub fn git_status_list_free(list: *mut git_status_list);
     #[deprecated(since = "0.19.0", note = "use `git_status_options_init`")]
     pub fn git_status_init_options(opts: *mut git_status_options, version: c_uint) -> c_int;
