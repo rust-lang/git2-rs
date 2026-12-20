@@ -12,7 +12,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
-        build: [stable, beta, nightly, macos, windows, MSRV]
+        build: [stable, beta, nightly, macos, windows, windows-https-ssh, MSRV]
         include:
           - build: stable
             os: ubuntu-latest
@@ -30,7 +30,12 @@ jobs:
           - build: macos
             os: macos-latest
             rust: stable
+
+          # Windows tests are slow so we split to an extra https transport job
           - build: windows
+            os: windows-latest
+            rust: stable
+          - build: windows-https-ssh
             os: windows-latest
             rust: stable
     steps:
@@ -73,9 +78,13 @@ jobs:
         EOF
 
     - run: cargo test --locked
-    - run: cargo test --features https,ssh
+      if: ${{ matrix.build != 'windows-https-ssh' }}
+    - run: cargo test --locked --features https,ssh
+      if: ${{ matrix.build != 'windows' }}
     - run: cargo test -p git2-curl
+      if: ${{ matrix.build != 'windows-https-ssh' }}
     - run: cargo run -p systest
+      if: ${{ matrix.build != 'windows' }}
 
   clippy:
     name: Clippy
