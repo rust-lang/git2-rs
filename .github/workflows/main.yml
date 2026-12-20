@@ -12,7 +12,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
-        build: [stable, beta, nightly, macos, windows, MSRV]
+        build: [stable, beta, nightly, macos, windows, windows-https-ssh, MSRV]
         include:
           - build: stable
             os: ubuntu-latest
@@ -30,7 +30,12 @@ jobs:
           - build: macos
             os: macos-latest
             rust: stable
+
+          # Windows tests are slow so we split to an extra https transport job
           - build: windows
+            os: windows-latest
+            rust: stable
+          - build: windows-https-ssh
             os: windows-latest
             rust: stable
     steps:
@@ -59,10 +64,27 @@ jobs:
       run: |
         mv tests/compile_fail/EXTRA_CONTEXT-odb_finalize_repeated.stderr tests/compile_fail/odb_finalize_repeated.stderr
 
+    # Assumption of this CI optimization:
+    #
+    # * trybuild's workspace layout
+    # * trybuild doesn't need libgit2 linking, only Rust type check
+    - name: Skip building libgit2 for compile-fail tests
+      shell: bash
+      run: |
+        mkdir -p target/tests/trybuild/.cargo
+        cat > target/tests/trybuild/.cargo/config.toml <<EOF
+        [target.$(rustc --print host-tuple).git2]
+        rustc-check-cfg = ['cfg(libgit2_vendored)']
+        EOF
+
     - run: cargo test --locked
-    - run: cargo test --features https,ssh
+      if: ${{ matrix.build != 'windows-https-ssh' }}
+    - run: cargo test --locked --features https,ssh
+      if: ${{ matrix.build != 'windows' }}
     - run: cargo test -p git2-curl
+      if: ${{ matrix.build != 'windows-https-ssh' }}
     - run: cargo run -p systest
+      if: ${{ matrix.build != 'windows' }}
 
   clippy:
     name: Clippy
