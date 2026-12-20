@@ -160,6 +160,7 @@ pub enum git_push {}
 pub enum git_note {}
 pub enum git_note_iterator {}
 pub enum git_status {}
+#[deprecated(since = "0.19.0", note = "use `git_status`")]
 pub type git_status_list = git_status;
 pub enum git_pathspec {}
 pub enum git_pathspec_match_list {}
@@ -400,7 +401,9 @@ pub struct git_clone_options {
     pub checkout_branch: *const c_char,
     pub repository_cb: git_repository_create_cb,
     pub remote_cb: git_remote_create_cb,
+    #[deprecated(since = "0.19.0", note = "use `payload`")]
     pub repository_cb_payload: *mut c_void,
+    #[deprecated(since = "0.19.0", note = "use `payload`")]
     pub remote_cb_payload: *mut c_void,
     pub payload: *mut c_void,
 }
@@ -433,8 +436,11 @@ pub struct git_checkout_options {
     pub our_label: *const c_char,
     pub their_label: *const c_char,
     pub perfdata_cb: git_checkout_perfdata_cb,
+    #[deprecated(since = "0.19.0", note = "use `payload`")]
     pub notify_payload: *mut c_void,
+    #[deprecated(since = "0.19.0", note = "use `payload`")]
     pub progress_payload: *mut c_void,
+    #[deprecated(since = "0.19.0", note = "use `payload`")]
     pub perfdata_payload: *mut c_void,
     pub payload: *mut c_void,
 }
@@ -485,6 +491,7 @@ pub struct git_indexer_options {
     pub odb: *mut git_odb,
     pub progress_cb: git_indexer_progress_cb,
     pub verify: c_uchar,
+    #[deprecated(since = "0.19.0", note = "use `payload`")]
     pub progress_cb_payload: *mut c_void,
     pub payload: *mut c_void,
 }
@@ -739,11 +746,17 @@ git_enum! {
     }
 }
 
+#[deprecated(since = "0.19.0", note = "use `GIT_STATUS_WORKDIR_NEW`")]
 pub const GIT_STATUS_WT_NEW: git_status_t = GIT_STATUS_WORKDIR_NEW;
+#[deprecated(since = "0.19.0", note = "use `GIT_STATUS_WORKDIR_MODIFIED`")]
 pub const GIT_STATUS_WT_MODIFIED: git_status_t = GIT_STATUS_WORKDIR_MODIFIED;
+#[deprecated(since = "0.19.0", note = "use `GIT_STATUS_WORKDIR_DELETED`")]
 pub const GIT_STATUS_WT_DELETED: git_status_t = GIT_STATUS_WORKDIR_DELETED;
+#[deprecated(since = "0.19.0", note = "use `GIT_STATUS_WORKDIR_TYPECHANGE`")]
 pub const GIT_STATUS_WT_TYPECHANGE: git_status_t = GIT_STATUS_WORKDIR_TYPECHANGE;
+#[deprecated(since = "0.19.0", note = "use `GIT_STATUS_WORKDIR_RENAMED`")]
 pub const GIT_STATUS_WT_RENAMED: git_status_t = GIT_STATUS_WORKDIR_RENAMED;
+#[deprecated(since = "0.19.0", note = "use `GIT_STATUS_WORKDIR_UNREADABLE`")]
 pub const GIT_STATUS_WT_UNREADABLE: git_status_t = GIT_STATUS_WORKDIR_UNREADABLE;
 
 git_enum! {
@@ -777,31 +790,50 @@ git_enum! {
     }
 }
 
+#[deprecated(since = "0.19.0", note = "use `GIT_STATUS_INCLUDE_UNTRACKED`")]
 pub const GIT_STATUS_OPT_INCLUDE_UNTRACKED: git_status_option_t = GIT_STATUS_INCLUDE_UNTRACKED;
+#[deprecated(since = "0.19.0", note = "use `GIT_STATUS_INCLUDE_IGNORED`")]
 pub const GIT_STATUS_OPT_INCLUDE_IGNORED: git_status_option_t = GIT_STATUS_INCLUDE_IGNORED;
+#[deprecated(since = "0.19.0", note = "use `GIT_STATUS_INCLUDE_UNMODIFIED`")]
 pub const GIT_STATUS_OPT_INCLUDE_UNMODIFIED: git_status_option_t = GIT_STATUS_INCLUDE_UNMODIFIED;
+#[deprecated(since = "0.19.0", note = "use `GIT_STATUS_EXCLUDE_SUBMODULES`")]
 pub const GIT_STATUS_OPT_EXCLUDE_SUBMODULES: git_status_option_t = GIT_STATUS_EXCLUDE_SUBMODULES;
+#[deprecated(since = "0.19.0", note = "use `GIT_STATUS_RECURSE_UNTRACKED_DIRS`")]
 pub const GIT_STATUS_OPT_RECURSE_UNTRACKED_DIRS: git_status_option_t =
     GIT_STATUS_RECURSE_UNTRACKED_DIRS;
+#[deprecated(since = "0.19.0", note = "use `GIT_STATUS_DISABLE_PATHSPEC_MATCH`")]
 pub const GIT_STATUS_OPT_DISABLE_PATHSPEC_MATCH: git_status_option_t =
     GIT_STATUS_DISABLE_PATHSPEC_MATCH;
+#[deprecated(since = "0.19.0", note = "use `GIT_STATUS_RECURSE_IGNORED_DIRS`")]
 pub const GIT_STATUS_OPT_RECURSE_IGNORED_DIRS: git_status_option_t =
     GIT_STATUS_RECURSE_IGNORED_DIRS;
+#[deprecated(since = "0.19.0", note = "use `GIT_STATUS_RENAMES_HEAD_TO_INDEX`")]
 pub const GIT_STATUS_OPT_RENAMES_HEAD_TO_INDEX: git_status_renames_t =
     GIT_STATUS_RENAMES_HEAD_TO_INDEX;
+#[deprecated(since = "0.19.0", note = "use `GIT_STATUS_RENAMES_INDEX_TO_WORKDIR`")]
 pub const GIT_STATUS_OPT_RENAMES_INDEX_TO_WORKDIR: git_status_renames_t =
     GIT_STATUS_RENAMES_INDEX_TO_WORKDIR;
+#[deprecated(since = "0.19.0", note = "use `GIT_STATUS_SORT_CASE_SENSITIVELY`")]
 pub const GIT_STATUS_OPT_SORT_CASE_SENSITIVELY: git_status_option_t =
     GIT_STATUS_SORT_CASE_SENSITIVELY;
+#[deprecated(since = "0.19.0", note = "use `GIT_STATUS_SORT_CASE_INSENSITIVELY`")]
 pub const GIT_STATUS_OPT_SORT_CASE_INSENSITIVELY: git_status_option_t =
     GIT_STATUS_SORT_CASE_INSENSITIVELY;
+#[deprecated(since = "0.19.0", note = "use `GIT_STATUS_RENAMES_FROM_REWRITES`")]
 pub const GIT_STATUS_OPT_RENAMES_FROM_REWRITES: git_status_option_t =
     GIT_STATUS_RENAMES_FROM_REWRITES;
 // libgit2 defines this as the undefined `GIT_STATUS_NO_REFRESH`;
 // `GIT_STATUS_NO_RELOAD_INDEX` has its old value.
+#[deprecated(since = "0.19.0", note = "use `GIT_STATUS_NO_RELOAD_INDEX`")]
 pub const GIT_STATUS_OPT_NO_REFRESH: git_status_option_t = GIT_STATUS_NO_RELOAD_INDEX;
+#[deprecated(since = "0.19.0", note = "use `git_status_options::update_index`")]
 pub const GIT_STATUS_OPT_UPDATE_INDEX: c_uint = 1 << 13;
+#[deprecated(since = "0.19.0", note = "use `GIT_STATUS_INCLUDE_UNREADABLE`")]
 pub const GIT_STATUS_OPT_INCLUDE_UNREADABLE: git_status_option_t = GIT_STATUS_INCLUDE_UNREADABLE;
+#[deprecated(
+    since = "0.19.0",
+    note = "use `GIT_STATUS_INCLUDE_UNREADABLE_AS_UNTRACKED`"
+)]
 pub const GIT_STATUS_OPT_INCLUDE_UNREADABLE_AS_UNTRACKED: git_status_option_t =
     GIT_STATUS_INCLUDE_UNREADABLE_AS_UNTRACKED;
 
@@ -1544,6 +1576,7 @@ git_enum! {
     }
 }
 
+#[deprecated(since = "0.19.0", note = "use `git_diff_options::update_index`")]
 pub const GIT_DIFF_UPDATE_INDEX: c_uint = 1 << 15;
 
 #[repr(C)]
@@ -2167,6 +2200,7 @@ pub struct git_stash_apply_options {
     pub flags: u32,
     pub checkout_options: git_checkout_options,
     pub progress_cb: git_stash_apply_progress_cb,
+    #[deprecated(since = "0.19.0", note = "use `payload`")]
     pub progress_payload: *mut c_void,
     pub payload: *mut c_void,
 }
@@ -2873,14 +2907,17 @@ extern "C" {
     ) -> c_int;
     pub fn git_status_entrycount(status: *mut git_status) -> size_t;
     pub fn git_status_free(status: *mut git_status);
+    #[deprecated(since = "0.19.0", note = "use `git_status_workdir`")]
     pub fn git_status_list_new(
-        out: *mut *mut git_status_list,
+        out: *mut *mut git_status,
         repo: *mut git_repository,
         options: *const git_status_options,
     ) -> c_int;
-    pub fn git_status_list_entrycount(list: *mut git_status_list) -> size_t;
+    #[deprecated(since = "0.19.0", note = "use `git_status_entrycount`")]
+    pub fn git_status_list_entrycount(list: *mut git_status) -> size_t;
     pub fn git_status_byindex(status: *mut git_status, idx: size_t) -> *const git_status_entry;
-    pub fn git_status_list_free(list: *mut git_status_list);
+    #[deprecated(since = "0.19.0", note = "use `git_status_free`")]
+    pub fn git_status_list_free(list: *mut git_status);
     #[deprecated(since = "0.19.0", note = "use `git_status_options_init`")]
     pub fn git_status_init_options(opts: *mut git_status_options, version: c_uint) -> c_int;
     pub fn git_status_options_init(opts: *mut git_status_options, version: c_uint) -> c_int;

@@ -989,11 +989,14 @@ impl Repository {
     pub fn statuses(&self, options: Option<&mut StatusOptions>) -> Result<Statuses<'_>, Error> {
         let mut ret = ptr::null_mut();
         unsafe {
-            try_call!(raw::git_status_list_new(
-                &mut ret,
-                self.raw,
-                options.map(|s| s.raw()).unwrap_or(ptr::null())
-            ));
+            #[expect(deprecated, reason = "remove if libgit2 drops it")]
+            {
+                try_call!(raw::git_status_list_new(
+                    &mut ret,
+                    self.raw,
+                    options.map(|s| s.raw()).unwrap_or(ptr::null())
+                ));
+            }
             Ok(Binding::from_raw(ret))
         }
     }

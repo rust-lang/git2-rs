@@ -589,11 +589,17 @@ impl<'cb> CheckoutBuilder<'cb> {
         }
         if self.progress.is_some() {
             opts.progress_cb = Some(progress_cb);
-            opts.progress_payload = self as *mut _ as *mut _;
+            #[expect(deprecated, reason = "remove if libgit2 drops it")]
+            {
+                opts.progress_payload = self as *mut _ as *mut _;
+            }
         }
         if self.notify.is_some() {
             opts.notify_cb = Some(notify_cb);
-            opts.notify_payload = self as *mut _ as *mut _;
+            #[expect(deprecated, reason = "remove if libgit2 drops it")]
+            {
+                opts.notify_payload = self as *mut _ as *mut _;
+            }
             opts.notify_flags = self.notify_flags.bits() as c_uint;
         }
         opts.checkout_strategy = self.checkout_opts as c_uint;
@@ -900,7 +906,10 @@ mod tests {
             let mut raw_opts = std::mem::zeroed();
             let version = raw::GIT_CHECKOUT_OPTIONS_VERSION;
             assert_eq!(raw::git_checkout_options_init(&mut raw_opts, version), 0);
-            raw_opts.progress_payload = (&mut other as *mut CheckoutBuilder<'_>).cast();
+            #[expect(deprecated, reason = "remove if libgit2 drops it")]
+            {
+                raw_opts.progress_payload = (&mut other as *mut CheckoutBuilder<'_>).cast();
+            }
             opts.configure(&mut raw_opts);
             assert_eq!(raw::git_checkout_head(repo.raw(), &raw_opts), 0);
         }

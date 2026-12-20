@@ -64,6 +64,7 @@ fn main() {
 
     cfg.skip_const(|c| {
         // libgit2 2.0.0 defines this as the undefined `GIT_STATUS_NO_REFRESH`.
+        // TODO: remove with the constant in libgit2-sys 0.20.0 (git2 0.23.0).
         c == "GIT_STATUS_OPT_NO_REFRESH"
     });
 
@@ -80,6 +81,7 @@ fn main() {
             // An alias of the opaque `git_status`.
             // ctest checks the size of every alias but never of an opaque type,
             // so skipping it loses no coverage.
+            // TODO: remove with the alias in libgit2-sys 0.20.0 (git2 0.23.0).
             || t == "git_status_list"
     });
     cfg.generate("../libgit2-sys/lib.rs", "all.rs");
