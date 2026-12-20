@@ -73,13 +73,11 @@ impl<'a> StashSaveOptions<'a> {
 ///
 /// Return `true` to continue processing, or `false` to
 /// abort the stash application.
-// FIXME: This probably should have been pub(crate) since it is not used anywhere.
-pub type StashApplyProgressCb<'a> = dyn FnMut(StashApplyProgress) -> bool + 'a;
+pub(crate) type StashApplyProgressCb<'a> = dyn FnMut(StashApplyProgress) -> bool + 'a;
 
 /// This is a callback function you can provide to iterate over all the
 /// stashed states that will be invoked per entry.
-// FIXME: This probably should have been pub(crate) since it is not used anywhere.
-pub type StashCb<'a> = dyn FnMut(usize, &str, &Oid) -> bool + 'a;
+pub(crate) type StashCb<'a> = dyn FnMut(usize, &str, &Oid) -> bool + 'a;
 
 /// Stash application options structure
 pub struct StashApplyOptions<'cb> {
