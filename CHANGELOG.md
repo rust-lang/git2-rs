@@ -1,7 +1,7 @@
 # Changelog
 
-## Unreleased
-[0.21.0...main](https://github.com/rust-lang/git2-rs/compare/git2-0.21.0...main)
+## 0.22.0 - 2026-12-20
+[0.21.0...0.22.0](https://github.com/rust-lang/git2-rs/compare/git2-0.21.0...git2-0.22.0)
 
 ### Added
 

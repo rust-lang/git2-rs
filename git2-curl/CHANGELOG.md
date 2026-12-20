@@ -1,8 +1,9 @@
 # Changelog
 
-## Unreleased
-[0.22.1...main](https://github.com/rust-lang/git2-rs/compare/git2-curl-0.22.1...main)
+## 0.23.0 - 2026-12-20
+[0.22.1...0.23.0](https://github.com/rust-lang/git2-rs/compare/git2-curl-0.22.1...git2-curl-0.23.0)
 
+- Updated to [git2 0.22.0](../CHANGELOG.md#0220---2026-12-20)
 - Declared the minimum supported Rust version as 1.87.
   [#1277](https://github.com/rust-lang/git2-rs/pull/1277)
 - Fixed the `Host` header dropping the port of a URL with a custom port.

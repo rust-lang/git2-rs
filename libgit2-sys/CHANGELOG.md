@@ -1,7 +1,7 @@
 # Changelog
 
-## Unreleased
-[0.18.8...main](https://github.com/rust-lang/git2-rs/compare/libgit2-sys-0.18.8+1.9.7...main)
+## 0.19.0+2.0.0 - 2026-12-20
+[0.18.8...0.19.0](https://github.com/rust-lang/git2-rs/compare/libgit2-sys-0.18.8+1.9.7...libgit2-sys-0.19.0+2.0.0)
 
 ### Added
 
