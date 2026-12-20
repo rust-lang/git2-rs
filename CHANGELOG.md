@@ -19,6 +19,20 @@
   [#1291](https://github.com/rust-lang/git2-rs/pull/1291)
 - Added `is_empty()` to `MessageTrailersStrs`, `MessageTrailersBytes`, `OdbObject`, and `Rebase`.
   [#1291](https://github.com/rust-lang/git2-rs/pull/1291)
+- Added these APIs so a stateless smart subtransport can ask the remote's credential callback:
+  - `Cred::userpass()`
+  - `SmartSubtransportStreamWithContext`
+  - `Transport::smart_rpc_with_context()`
+  - `TransportContext`
+  - `TransportContext::credentials()`
+  <!-- -->
+  [#1390](https://github.com/rust-lang/git2-rs/pull/1390)
+- A stream of a `Transport::smart_rpc_with_context()` transport can fail with a `git2::Error`
+  that reaches the caller of the remote operation.
+  [#1390](https://github.com/rust-lang/git2-rs/pull/1390)
+- Added `RevparseMode::is_single()`.
+  Deprecated `RevparseMode::is_no_single()`, use `RevparseMode::is_single()` instead.
+  [#1391](https://github.com/rust-lang/git2-rs/pull/1391)
 
 ### Changed
 
@@ -115,6 +129,13 @@
   instead of the `Repository`.
   Holding it past the `Remote` was a use-after-free.
   [#1287](https://github.com/rust-lang/git2-rs/pull/1287)
+- ❗ The `PathspecMatchList` returned by `Pathspec::match_diff()` now borrows the `Diff`
+  instead of the `Pathspec`.
+  Holding it past the `Diff` was a use-after-free.
+  [#1386](https://github.com/rust-lang/git2-rs/pull/1386)
+- ❗ `Transport` now borrows the `Remote` it was created for.
+  Holding it past the `Remote` was a use-after-free.
+  [#1395](https://github.com/rust-lang/git2-rs/pull/1395)
 - ❗ `CloneLocal` is now `#[non_exhaustive]`, and the hidden `__Nonexhaustive` variant is removed.
   [#1291](https://github.com/rust-lang/git2-rs/pull/1291)
 - ❗ Removed deprecated APIs:
@@ -147,16 +168,35 @@
   [#1277](https://github.com/rust-lang/git2-rs/pull/1277)
 - HTTPS on Apple targets now uses OpenSSL instead of Secure Transport.
   This enables TLS 1.3 and post-quantum cryptography there.
+  [#1397](https://github.com/rust-lang/git2-rs/pull/1397)
 
 ### Fixed
 
 - A panic in a `CheckoutBuilder` callback now stops the checkout and propagates to the caller.
   [#1396](https://github.com/rust-lang/git2-rs/pull/1396)
+  [#1402](https://github.com/rust-lang/git2-rs/pull/1402)
+- Fixed an out-of-bounds read of an index entry's path
+  when the index file stores a longer path length.
+  [#1370](https://github.com/rust-lang/git2-rs/pull/1370)
+- Fixed memory leaks in these methods:
+  - `Indexer::new()`, when it returns an error
+  - `Odb::packwriter()`, when it returns an error
+  - `PackBuilder::write()`
+  - `Repository::author_from_env()`
+  - `Repository::committer_from_env()`
+  <!-- -->
+  [#1364](https://github.com/rust-lang/git2-rs/pull/1364)
+  [#1371](https://github.com/rust-lang/git2-rs/pull/1371)
+  [#1384](https://github.com/rust-lang/git2-rs/pull/1384)
+- Fixed a use-after-free when the options are moved after registering one of these callbacks:
+  - `ApplyOptions::delta_callback()`
+  - `ApplyOptions::hunk_callback()`
+  - `StashApplyOptions::progress_cb()`
+  <!-- -->
+  [#1392](https://github.com/rust-lang/git2-rs/pull/1392)
 - Errors from custom transport factories and `SmartSubtransport::close()`
   now preserve the original error class and message.
   [#1349](https://github.com/rust-lang/git2-rs/pull/1349)
-- Fixed a memory leak when `Odb::packwriter()` returns an error.
-  [#1364](https://github.com/rust-lang/git2-rs/pull/1364)
 - These functions now return `false`, `None`, or an error instead of panicking
   when a string argument contains a NUL byte:
   - `ObjectType::from_str()`
@@ -193,6 +233,12 @@
 
 ### Documentation
 
+- Documented the `stage` parameter of these methods:
+  - `Index::get_path()`
+  - `Index::remove()`
+  - `Index::remove_dir()`
+  <!-- -->
+  [#1382](https://github.com/rust-lang/git2-rs/pull/1382)
 - Fixed `RepoBuilder` documentation indentation.
   [#1298](https://github.com/rust-lang/git2-rs/pull/1298)
 - Fixed intra-doc links.
@@ -221,6 +267,13 @@
   [#1350](https://github.com/rust-lang/git2-rs/pull/1350)
 - Enabled manual test runs in GitHub Actions.
   [#1351](https://github.com/rust-lang/git2-rs/pull/1351)
+- Sped up CI:
+  - Ran the Windows HTTPS and SSH tests in a separate job.
+  - Skipped building libgit2 for compile-fail tests.
+  - Reduced debug info in builds.
+  <!-- -->
+  [#1399](https://github.com/rust-lang/git2-rs/pull/1399)
+  [#1400](https://github.com/rust-lang/git2-rs/pull/1400)
 
 ## 0.21.0 - 2026-05-18
 [0.20.4...0.21.0](https://github.com/rust-lang/git2-rs/compare/git2-0.20.4...git2-0.21.0)
