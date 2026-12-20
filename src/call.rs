@@ -22,7 +22,10 @@ macro_rules! try_call_iter {
         match call!($($f)*) {
             0 => {}
             raw::GIT_ITEROVER => return None,
-            e => return Some(Err(crate::call::last_error(e)))
+            e => {
+                crate::panic::check();
+                return Some(Err(crate::call::last_error(e)))
+            }
         }
     }
 }
