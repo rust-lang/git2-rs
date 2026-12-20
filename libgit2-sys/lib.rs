@@ -5054,3 +5054,7 @@ fn ssh_init() {}
 pub fn vendored() -> bool {
     cfg!(libgit2_vendored)
 }
+
+// Shared with `build.rs`; included here so its tests run with `cargo test`.
+#[cfg(test)]
+mod verbatim_path;
