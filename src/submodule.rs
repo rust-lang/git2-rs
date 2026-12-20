@@ -350,6 +350,7 @@ mod tests {
         let mut s = submodules.remove(0);
         assert_eq!(s.name(), Ok("bar"));
         assert_eq!(s.url(), Ok(Some("/path/to/nowhere")));
+        assert_eq!(s.opt_url_bytes(), Some(&b"/path/to/nowhere"[..]));
         assert_eq!(s.branch(), Ok(None));
         assert!(s.head_id().is_none());
         assert!(s.index_id().is_none());
