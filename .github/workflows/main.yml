@@ -6,6 +6,11 @@ on:
 
 permissions: {}
 
+env:
+  RUST_BACKTRACE: "1"
+  CARGO_PROFILE_DEV_DEBUG: "line-tables-only"
+  CARGO_PROFILE_DEV_BUILD_OVERRIDE_DEBUG: "0"
+
 jobs:
   test:
     name: Test
