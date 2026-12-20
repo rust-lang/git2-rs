@@ -59,6 +59,19 @@ jobs:
       run: |
         mv tests/compile_fail/EXTRA_CONTEXT-odb_finalize_repeated.stderr tests/compile_fail/odb_finalize_repeated.stderr
 
+    # Assumption of this CI optimization:
+    #
+    # * trybuild's workspace layout
+    # * trybuild doesn't need libgit2 linking, only Rust type check
+    - name: Skip building libgit2 for compile-fail tests
+      shell: bash
+      run: |
+        mkdir -p target/tests/trybuild/.cargo
+        cat > target/tests/trybuild/.cargo/config.toml <<EOF
+        [target.$(rustc --print host-tuple).git2]
+        rustc-check-cfg = ['cfg(libgit2_vendored)']
+        EOF
+
     - run: cargo test --locked
     - run: cargo test --features https,ssh
     - run: cargo test -p git2-curl
