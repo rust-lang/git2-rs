@@ -415,13 +415,12 @@ mod tests {
         opts.checkout_options(checkout);
         let mut rebase = repo.open_rebase(Some(&mut opts)).unwrap();
 
-        let next = panic::catch_unwind(AssertUnwindSafe(|| {
+        let err = panic::catch_unwind(AssertUnwindSafe(|| {
             rebase.next().map(|op| op.map(|op| op.id()))
         }))
-        .expect("Rebase::next resumed the panic");
-        assert!(matches!(next, Some(Err(_))));
-        // The panic is left for a later, unrelated call to resume.
-        assert!(crate::panic::panicked());
+        .expect_err("Rebase::next did not resume the panic");
+        assert_eq!(err.downcast_ref::<&str>(), Some(&"checkout progress"));
+        assert!(!crate::panic::panicked());
     }
 
     #[test]
