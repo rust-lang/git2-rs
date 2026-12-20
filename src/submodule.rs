@@ -79,11 +79,13 @@ impl<'repo> Submodule<'repo> {
     }
 
     /// Get the name for the submodule.
+    #[expect(clippy::unwrap_used, reason = "Not yet fixed")]
     pub fn name_bytes(&self) -> &[u8] {
         unsafe { crate::opt_bytes(self, raw::git_submodule_name(self.raw)).unwrap() }
     }
 
     /// Get the path for the submodule.
+    #[expect(clippy::unwrap_used, reason = "Not yet fixed")]
     pub fn path(&self) -> &Path {
         util::bytes2path(unsafe {
             crate::opt_bytes(self, raw::git_submodule_path(self.raw)).unwrap()

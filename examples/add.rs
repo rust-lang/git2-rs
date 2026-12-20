@@ -34,6 +34,7 @@ struct Args {
     flag_update: bool,
 }
 
+#[expect(clippy::unwrap_used, reason = "Not yet fixed")]
 fn run(args: &Args) -> Result<(), git2::Error> {
     let repo = Repository::open(Path::new("."))?;
     let mut index = repo.index()?;

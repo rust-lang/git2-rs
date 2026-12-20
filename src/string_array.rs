@@ -39,6 +39,7 @@ impl StringArray {
     }
 
     /// Returns None if `i` is out of bounds.
+    #[expect(clippy::unwrap_used, reason = "Not yet fixed")]
     pub fn get_bytes(&self, i: usize) -> Option<&[u8]> {
         if i < self.raw.count as usize {
             unsafe {

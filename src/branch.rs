@@ -91,6 +91,7 @@ impl<'repo> Branch<'repo> {
     }
 
     /// Return the name of the given local or remote branch.
+    #[expect(clippy::unwrap_used, reason = "Not yet fixed")]
     pub fn name_bytes(&self) -> Result<&[u8], Error> {
         let mut ret = ptr::null();
         unsafe {

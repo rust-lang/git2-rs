@@ -31,6 +31,7 @@ impl<'remote> Refspec<'remote> {
     }
 
     /// Get the destination specifier, in bytes.
+    #[expect(clippy::unwrap_used, reason = "Not yet fixed")]
     pub fn dst_bytes(&self) -> &[u8] {
         unsafe { crate::opt_bytes(self, raw::git_refspec_dst(self.raw)).unwrap() }
     }
@@ -49,6 +50,7 @@ impl<'remote> Refspec<'remote> {
     }
 
     /// Get the source specifier, in bytes.
+    #[expect(clippy::unwrap_used, reason = "Not yet fixed")]
     pub fn src_bytes(&self) -> &[u8] {
         unsafe { crate::opt_bytes(self, raw::git_refspec_src(self.raw)).unwrap() }
     }
@@ -72,6 +74,7 @@ impl<'remote> Refspec<'remote> {
     }
 
     /// Get the refspec's string as a byte array
+    #[expect(clippy::unwrap_used, reason = "Not yet fixed")]
     pub fn bytes(&self) -> &[u8] {
         unsafe { crate::opt_bytes(self, raw::git_refspec_string(self.raw)).unwrap() }
     }
