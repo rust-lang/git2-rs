@@ -39,7 +39,7 @@ pub enum StatusShow {
 /// Each instance appears as if it were a collection, having a length and
 /// allowing indexing, as well as providing an iterator.
 pub struct Statuses<'repo> {
-    raw: *mut raw::git_status_list,
+    raw: *mut raw::git_status,
 
     // Hm, not currently present, but can't hurt?
     _marker: marker::PhantomData<&'repo Repository>,
@@ -272,7 +272,7 @@ impl<'repo> Statuses<'repo> {
     /// If there are no changes in status (according to the options given
     /// when the status list was created), this should return 0.
     pub fn len(&self) -> usize {
-        unsafe { raw::git_status_list_entrycount(self.raw) as usize }
+        unsafe { raw::git_status_entrycount(self.raw) as usize }
     }
 
     /// Return `true` if there is no status entry in this list.
@@ -290,14 +290,14 @@ impl<'repo> Statuses<'repo> {
 }
 
 impl<'repo> Binding for Statuses<'repo> {
-    type Raw = *mut raw::git_status_list;
-    unsafe fn from_raw(raw: *mut raw::git_status_list) -> Statuses<'repo> {
+    type Raw = *mut raw::git_status;
+    unsafe fn from_raw(raw: *mut raw::git_status) -> Statuses<'repo> {
         Statuses {
             raw,
             _marker: marker::PhantomData,
         }
     }
-    fn raw(&self) -> *mut raw::git_status_list {
+    fn raw(&self) -> *mut raw::git_status {
         self.raw
     }
 }
@@ -305,7 +305,7 @@ impl<'repo> Binding for Statuses<'repo> {
 impl<'repo> Drop for Statuses<'repo> {
     fn drop(&mut self) {
         unsafe {
-            raw::git_status_list_free(self.raw);
+            raw::git_status_free(self.raw);
         }
     }
 }
