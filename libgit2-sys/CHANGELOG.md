@@ -1,14 +1,25 @@
 # Changelog
 
-## Unreleased
-[0.18.8...main](https://github.com/rust-lang/git2-rs/compare/libgit2-sys-0.18.8+1.9.7...main)
+## 0.19.0+2.0.0 - 2026-12-20
+[0.18.8...0.19.0](https://github.com/rust-lang/git2-rs/compare/libgit2-sys-0.18.8+1.9.7...libgit2-sys-0.19.0+2.0.0)
 
 ### Added
 
-- Added bindings for `git_config_backend_from_string` and `git_config_backend_memory_options`.
+- Added bindings for these libgit2 APIs:
+  - `git_config_backend_from_string`
+  - `git_config_backend_memory_options`
+  - `git_credential_free`
+  - `git_credential_get_username`
+  - `git_credential_userpass_plaintext`
+  - `git_filter_list`
+  - `git_remote_connect_options_dispose`
+  - `git_transport_remote_connect_options`
+  - `git_transport_smart_certificate_check`
+  - `git_transport_smart_credentials`
+  <!-- -->
   [#1249](https://github.com/rust-lang/git2-rs/pull/1249)
-- Added a binding for `git_filter_list`.
   [#1363](https://github.com/rust-lang/git2-rs/pull/1363)
+  [#1387](https://github.com/rust-lang/git2-rs/pull/1387)
 - Added bindings for these libgit2 2.0 APIs:
   - `git_diff_from_buffer_ext`
   - `GIT_FEATURE_AUTH_NEGOTIATE`
@@ -218,6 +229,7 @@
   [#1328](https://github.com/rust-lang/git2-rs/pull/1328)
 - HTTPS on Apple targets now uses OpenSSL instead of Secure Transport.
   This enables TLS 1.3 and post-quantum cryptography there.
+  [#1397](https://github.com/rust-lang/git2-rs/pull/1397)
 
 ## 0.18.8+1.9.7 - 2026-08-21
 [0.18.7...0.18.8](https://github.com/rust-lang/git2-rs/compare/libgit2-sys-0.18.7+1.9.6...libgit2-sys-0.18.8+1.9.7)

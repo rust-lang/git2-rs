@@ -317,7 +317,7 @@ dependencies = [
 
 [[package]]
 name = "git2"
-version = "0.22.0-rc.1"
+version = "0.22.0"
 dependencies = [
  "bitflags 2.9.1",
  "clap",
@@ -334,7 +334,7 @@ dependencies = [
 
 [[package]]
 name = "git2-curl"
-version = "0.23.0-rc.1"
+version = "0.23.0"
 dependencies = [
  "curl",
  "git2",
