@@ -245,7 +245,7 @@ impl<'cb> RepoBuilder<'cb> {
 
         if let Some(ref mut callback) = self.remote_create {
             opts.remote_cb = Some(remote_create_cb);
-            opts.remote_cb_payload = callback as *mut _ as *mut _;
+            opts.payload = callback as *mut _ as *mut _;
         }
 
         let url = CString::new(url)?;
@@ -589,11 +589,17 @@ impl<'cb> CheckoutBuilder<'cb> {
         }
         if self.progress.is_some() {
             opts.progress_cb = Some(progress_cb);
-            opts.progress_payload = self as *mut _ as *mut _;
+            #[expect(deprecated, reason = "remove if libgit2 drops it")]
+            {
+                opts.progress_payload = self as *mut _ as *mut _;
+            }
         }
         if self.notify.is_some() {
             opts.notify_cb = Some(notify_cb);
-            opts.notify_payload = self as *mut _ as *mut _;
+            #[expect(deprecated, reason = "remove if libgit2 drops it")]
+            {
+                opts.notify_payload = self as *mut _ as *mut _;
+            }
             opts.notify_flags = self.notify_flags.bits() as c_uint;
         }
         opts.checkout_strategy = self.checkout_opts as c_uint;
@@ -605,20 +611,22 @@ extern "C" fn progress_cb(
     completed: size_t,
     total: size_t,
     data: *mut c_void,
-) {
+) -> c_int {
     panic::wrap(|| {
         let payload = unsafe { &mut *(data as *mut CheckoutBuilder<'_>) };
         let callback = match payload.progress {
             Some(ref mut c) => c,
-            None => return,
+            None => return 0,
         };
         let path = if path.is_null() {
             None
         } else {
             Some(util::bytes2path(unsafe { CStr::from_ptr(path) }.to_bytes()))
         };
-        callback(path, completed as usize, total as usize)
-    });
+        callback(path, completed as usize, total as usize);
+        0
+    })
+    .unwrap_or(-1)
 }
 
 extern "C" fn notify_cb(
@@ -665,10 +673,10 @@ extern "C" fn notify_cb(
         if keep_going {
             0
         } else {
-            1
+            -1
         }
     })
-    .unwrap_or(2)
+    .unwrap_or(-1)
 }
 
 unsafe impl Send for TreeUpdateBuilder {}
@@ -746,7 +754,8 @@ impl TreeUpdateBuilder {
 #[cfg(test)]
 mod tests {
     use super::{CheckoutBuilder, RepoBuilder, TreeUpdateBuilder};
-    use crate::{CheckoutNotificationType, FileMode, Repository};
+    use crate::util::Binding;
+    use crate::{raw, CheckoutNotificationType, FileMode, Repository};
     use std::fs;
     use std::path::Path;
     use tempfile::TempDir;
@@ -776,6 +785,24 @@ mod tests {
         let mut builder = RepoBuilder::new();
         builder.branch("foo").expect("Foo is a valid branch name");
         assert!(builder.clone(&url, &dst).is_err());
+    }
+
+    #[test]
+    fn remote_create_callback() {
+        let td = TempDir::new().unwrap();
+        let bare = td.path().join("bare");
+        Repository::init_bare(&bare).unwrap();
+
+        let mut names = Vec::new();
+        let mut builder = RepoBuilder::new();
+        builder.remote_create(|repo, name, url| {
+            names.push(name.to_owned());
+            repo.remote(name, url)
+        });
+        t!(builder.clone(&crate::test::path2url(&bare), &td.path().join("foo")));
+        drop(builder);
+
+        assert_eq!(names, ["origin"]);
     }
 
     #[test]
@@ -845,6 +872,111 @@ mod tests {
         });
         repo.checkout_index(Some(&mut index), Some(&mut checkout_opts))
             .unwrap();
+    }
+
+    #[test]
+    fn notify_callback_cancels() {
+        let (_td, repo) = crate::test::repo_init();
+        crate::test::commit(&repo);
+        let foo = repo.workdir().unwrap().join("foo");
+        fs::write(&foo, "changed").unwrap();
+
+        let mut opts = CheckoutBuilder::new();
+        opts.force()
+            .notify_on(CheckoutNotificationType::all())
+            .notify(|_, _, _, _, _| false);
+        assert!(repo.checkout_head(Some(&mut opts)).is_err());
+        assert_eq!(fs::read_to_string(&foo).unwrap(), "changed");
+    }
+
+    #[test]
+    fn configure_overrides_callback_payloads() {
+        let (_td, repo) = crate::test::repo_init();
+        crate::test::commit(&repo);
+        let cd = TempDir::new().unwrap();
+
+        let mut called = false;
+        let mut opts = CheckoutBuilder::new();
+        opts.target_dir(cd.path())
+            .force()
+            .progress(|_, _, _| called = true);
+        // A builder without callbacks, standing in for a payload `opts` already holds.
+        let mut other = CheckoutBuilder::new();
+        unsafe {
+            let mut raw_opts = std::mem::zeroed();
+            let version = raw::GIT_CHECKOUT_OPTIONS_VERSION;
+            assert_eq!(raw::git_checkout_options_init(&mut raw_opts, version), 0);
+            #[expect(deprecated, reason = "remove if libgit2 drops it")]
+            {
+                raw_opts.progress_payload = (&mut other as *mut CheckoutBuilder<'_>).cast();
+            }
+            opts.configure(&mut raw_opts);
+            assert_eq!(raw::git_checkout_head(repo.raw(), &raw_opts), 0);
+        }
+        drop(opts);
+
+        assert!(called);
+    }
+
+    #[test]
+    fn configure_keeps_other_callbacks() {
+        let (_td, repo) = crate::test::repo_init();
+        crate::test::commit(&repo);
+        fs::write(repo.workdir().unwrap().join("foo"), "changed").unwrap();
+
+        let mut progressed = false;
+        let mut notified = false;
+        let mut progress = CheckoutBuilder::new();
+        progress.force().progress(|_, _, _| progressed = true);
+        let mut notify = CheckoutBuilder::new();
+        notify
+            .force()
+            .notify_on(CheckoutNotificationType::all())
+            .notify(|_, _, _, _, _| {
+                notified = true;
+                true
+            });
+        // Each builder installs one callback on the same options.
+        unsafe {
+            let mut raw_opts = std::mem::zeroed();
+            let version = raw::GIT_CHECKOUT_OPTIONS_VERSION;
+            assert_eq!(raw::git_checkout_options_init(&mut raw_opts, version), 0);
+            progress.configure(&mut raw_opts);
+            notify.configure(&mut raw_opts);
+            assert_eq!(raw::git_checkout_head(repo.raw(), &raw_opts), 0);
+        }
+        drop(progress);
+        drop(notify);
+
+        assert!(progressed);
+        assert!(notified);
+    }
+
+    #[test]
+    fn progress_callback() {
+        let (_td, repo) = crate::test::repo_init();
+        crate::test::commit(&repo);
+        let cd = TempDir::new().unwrap();
+
+        let mut calls = Vec::new();
+        let mut opts = CheckoutBuilder::new();
+        opts.target_dir(cd.path())
+            .force()
+            .progress(|path, completed, total| {
+                calls.push((path.map(Path::to_path_buf), completed, total));
+            });
+        t!(repo.checkout_head(Some(&mut opts)));
+        drop(opts);
+
+        assert_eq!(
+            calls,
+            vec![
+                (Some("foo".into()), 0, 0),
+                (Some("foo".into()), 0, 0),
+                (None, 0, 1),
+                (Some("foo".into()), 1, 1),
+            ]
+        );
     }
 
     #[test]

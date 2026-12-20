@@ -62,6 +62,12 @@ fn main() {
     // GIT_FILEMODE_BLOB_GROUP_WRITABLE is not a public const in libgit2
     cfg.define("GIT_FILEMODE_BLOB_GROUP_WRITABLE", Some("0100664"));
 
+    cfg.skip_const(|c| {
+        // libgit2 2.0.0 defines this as the undefined `GIT_STATUS_NO_REFRESH`.
+        // TODO: remove with the constant in libgit2-sys 0.20.0 (git2 0.23.0).
+        c == "GIT_STATUS_OPT_NO_REFRESH"
+    });
+
     // not entirely sure why this is failing...
     cfg.skip_roundtrip(|t| {
         t == "git_clone_options"
@@ -70,6 +76,13 @@ fn main() {
             || t == "git_cred"
     });
 
-    cfg.skip_type(|t| t == "__enum_ty");
+    cfg.skip_type(|t| {
+        t == "__enum_ty"
+            // An alias of the opaque `git_status`.
+            // ctest checks the size of every alias but never of an opaque type,
+            // so skipping it loses no coverage.
+            // TODO: remove with the alias in libgit2-sys 0.20.0 (git2 0.23.0).
+            || t == "git_status_list"
+    });
     cfg.generate("../libgit2-sys/lib.rs", "all.rs");
 }

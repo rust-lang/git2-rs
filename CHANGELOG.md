@@ -34,6 +34,15 @@
   [#1363](https://github.com/rust-lang/git2-rs/pull/1363)
 - ❗ `RepositoryInitOptions::workdir_path()` no longer appends `.git` to the repository path.
   [#1363](https://github.com/rust-lang/git2-rs/pull/1363)
+- ❗ Status and workdir diffs now refresh stale index entries on a best-effort basis.
+  `update_index(false)` opts out.
+  [#1396](https://github.com/rust-lang/git2-rs/pull/1396)
+- ❗ `StatusOptions::recurse_untracked_dirs()` now has no effect without `include_untracked(true)`.
+  [#1396](https://github.com/rust-lang/git2-rs/pull/1396)
+- ❗ The `CheckoutBuilder::progress()` callback is now also called while checkout plans its work.
+  [#1396](https://github.com/rust-lang/git2-rs/pull/1396)
+- ❗ Returning `false` from the `CheckoutBuilder::notify()` callback now returns an error instead of `Ok`.
+  [#1396](https://github.com/rust-lang/git2-rs/pull/1396)
 - ❗ `Branch::name()` now returns `Result<&str, Error>` instead of `Result<Option<&str>, Error>`,
   and a non-UTF-8 name is an error.
   [#1274](https://github.com/rust-lang/git2-rs/pull/1274)
@@ -133,6 +142,8 @@
 
 ### Fixed
 
+- A panic in a `CheckoutBuilder` callback now stops the checkout and propagates to the caller.
+  [#1396](https://github.com/rust-lang/git2-rs/pull/1396)
 - Errors from custom transport factories and `SmartSubtransport::close()`
   now preserve the original error class and message.
   [#1349](https://github.com/rust-lang/git2-rs/pull/1349)

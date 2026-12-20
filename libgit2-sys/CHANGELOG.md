@@ -23,6 +23,7 @@
   - `git_index_new_ext`
   - `git_index_open_ext`
   - `git_index_options_init`
+  - `git_index_update_t` and its `GIT_INDEX_UPDATE_*` constants
   - `git_object_id_from_buffer`
   - `git_object_id_from_file`
   - `git_object_id_options`
@@ -39,8 +40,20 @@
   - `git_refdb_t` and its `GIT_REFDB_*` constants
   - `git_repository_init_options::refdb_type`
   - `git_repository_new_ext`
+  - `git_status_cb`
+  - `GIT_STATUS_EXCLUDE_UNTRACKED`
+  - `GIT_STATUS_FIND_COPIES`
+  - `GIT_STATUS_INDEX_COPIED`
+  - `git_status_options::renames`
+  - `GIT_STATUS_RENAMES_ALL`
+  - `GIT_STATUS_RENAMES_DEFAULT`
+  - `GIT_STATUS_RENAMES_NONE`
+  - `git_status_renames_t`
+  - `GIT_STATUS_WORKDIR_COPIED`
+  - `git_status_workdir_foreach`
   <!-- -->
   [#1363](https://github.com/rust-lang/git2-rs/pull/1363)
+  [#1396](https://github.com/rust-lang/git2-rs/pull/1396)
 - Added bindings for these libgit2 APIs, deprecating the ones they replace.
   The deprecated bindings will be removed in a future release:
   - `git_blame_hunk_byindex`, replacing `git_blame_get_hunk_byindex`
@@ -52,8 +65,13 @@
   - `git_blob_create_from_stream`, replacing `git_blob_create_fromstream`
   - `git_blob_create_from_stream_commit`, replacing `git_blob_create_fromstream_commit`
   - `git_blob_create_from_workdir`, replacing `git_blob_create_fromworkdir`
+  - `git_checkout_options::payload`, replacing `git_checkout_options::notify_payload`
+  - `git_checkout_options::payload`, replacing `git_checkout_options::perfdata_payload`
+  - `git_checkout_options::payload`, replacing `git_checkout_options::progress_payload`
   - `git_checkout_options_init`, replacing `git_checkout_init_options`
   - `git_cherrypick_options_init`, replacing `git_cherrypick_init_options`
+  - `git_clone_options::payload`, replacing `git_clone_options::remote_cb_payload`
+  - `git_clone_options::payload`, replacing `git_clone_options::repository_cb_payload`
   - `git_clone_options_init`, replacing `git_clone_init_options`
   - `git_credential`, replacing `git_cred`
   - `git_credential_acquire_cb`, replacing `git_cred_acquire_cb`
@@ -71,10 +89,12 @@
   - `git_credential_userpass`, replacing `git_cred_userpass`
   - `git_credential_userpass_plaintext_new`, replacing `git_cred_userpass_plaintext_new`
   - `git_diff_find_options_init`, replacing `git_diff_find_init_options`
+  - `git_diff_options::update_index`, replacing `GIT_DIFF_UPDATE_INDEX`
   - `git_diff_options_init`, replacing `git_diff_init_options`
   - `GIT_ERROR_SHA`, replacing `GIT_ERROR_SHA1`
   - `git_fetch_options_init`, replacing `git_fetch_init_options`
   - `git_index_add_from_buffer`, replacing `git_index_add_frombuffer`
+  - `git_indexer_options::payload`, replacing `git_indexer_options::progress_cb_payload`
   - `git_merge_options_init`, replacing `git_merge_init_options`
   - `git_oidarray_dispose`, replacing `git_oidarray_free`
   - `git_push_transfer_progress_cb`, replacing `git_push_transfer_progress`
@@ -82,20 +102,49 @@
   - `git_remote_completion_t`, replacing `git_remote_completion_type`
   - `git_repository_init_options_init`, replacing `git_repository_init_init_options`
   - `git_revspec_t` and its `GIT_REVSPEC_*` constants, replacing `git_revparse_mode_t` and `GIT_REVPARSE_*`
+  - `git_stash_apply_options::payload`, replacing `git_stash_apply_options::progress_payload`
   - `git_stash_apply_options_init`, replacing `git_stash_apply_init_options`
+  - `git_status`, replacing `git_status_list`
+  - `GIT_STATUS_DISABLE_PATHSPEC_MATCH`, replacing `GIT_STATUS_OPT_DISABLE_PATHSPEC_MATCH`
+  - `git_status_entrycount`, replacing `git_status_list_entrycount`
+  - `GIT_STATUS_EXCLUDE_SUBMODULES`, replacing `GIT_STATUS_OPT_EXCLUDE_SUBMODULES`
+  - `git_status_free`, replacing `git_status_list_free`
+  - `GIT_STATUS_INCLUDE_IGNORED`, replacing `GIT_STATUS_OPT_INCLUDE_IGNORED`
+  - `GIT_STATUS_INCLUDE_UNMODIFIED`, replacing `GIT_STATUS_OPT_INCLUDE_UNMODIFIED`
+  - `GIT_STATUS_INCLUDE_UNREADABLE`, replacing `GIT_STATUS_OPT_INCLUDE_UNREADABLE`
+  - `GIT_STATUS_INCLUDE_UNREADABLE_AS_UNTRACKED`, replacing `GIT_STATUS_OPT_INCLUDE_UNREADABLE_AS_UNTRACKED`
+  - `GIT_STATUS_INCLUDE_UNTRACKED`, replacing `GIT_STATUS_OPT_INCLUDE_UNTRACKED`
+  - `GIT_STATUS_NO_RELOAD_INDEX`, replacing `GIT_STATUS_OPT_NO_REFRESH`
+  - `git_status_options::update_index`, replacing `GIT_STATUS_OPT_UPDATE_INDEX`
   - `git_status_options_init`, replacing `git_status_init_options`
+  - `GIT_STATUS_RECURSE_IGNORED_DIRS`, replacing `GIT_STATUS_OPT_RECURSE_IGNORED_DIRS`
+  - `GIT_STATUS_RECURSE_UNTRACKED_DIRS`, replacing `GIT_STATUS_OPT_RECURSE_UNTRACKED_DIRS`
+  - `GIT_STATUS_RENAMES_FROM_REWRITES`, replacing `GIT_STATUS_OPT_RENAMES_FROM_REWRITES`
+  - `GIT_STATUS_RENAMES_HEAD_TO_INDEX`, replacing `GIT_STATUS_OPT_RENAMES_HEAD_TO_INDEX`
+  - `GIT_STATUS_RENAMES_INDEX_TO_WORKDIR`, replacing `GIT_STATUS_OPT_RENAMES_INDEX_TO_WORKDIR`
+  - `GIT_STATUS_SORT_CASE_INSENSITIVELY`, replacing `GIT_STATUS_OPT_SORT_CASE_INSENSITIVELY`
+  - `GIT_STATUS_SORT_CASE_SENSITIVELY`, replacing `GIT_STATUS_OPT_SORT_CASE_SENSITIVELY`
+  - `git_status_workdir`, replacing `git_status_list_new`
+  - `GIT_STATUS_WORKDIR_DELETED`, replacing `GIT_STATUS_WT_DELETED`
+  - `GIT_STATUS_WORKDIR_MODIFIED`, replacing `GIT_STATUS_WT_MODIFIED`
+  - `GIT_STATUS_WORKDIR_NEW`, replacing `GIT_STATUS_WT_NEW`
+  - `GIT_STATUS_WORKDIR_RENAMED`, replacing `GIT_STATUS_WT_RENAMED`
+  - `GIT_STATUS_WORKDIR_TYPECHANGE`, replacing `GIT_STATUS_WT_TYPECHANGE`
+  - `GIT_STATUS_WORKDIR_UNREADABLE`, replacing `GIT_STATUS_WT_UNREADABLE`
   - `git_strarray_dispose`, replacing `git_strarray_free`
   - `git_submodule_update_options_init`, replacing `git_submodule_update_init_options`
   - `git_tag_create_from_buffer`, replacing `git_tag_create_frombuffer`
   <!-- -->
   [#1325](https://github.com/rust-lang/git2-rs/pull/1325)
   [#1328](https://github.com/rust-lang/git2-rs/pull/1328)
+  [#1396](https://github.com/rust-lang/git2-rs/pull/1396)
 
 ### Changed
 
-- ❗ Updated to libgit2 2.0.0-rc.1.
+- ❗ Updated to libgit2 2.0.0.
   A system libgit2 must now be `>=2.0.0, <2.1.0`.
   [#1363](https://github.com/rust-lang/git2-rs/pull/1363)
+  [#1396](https://github.com/rust-lang/git2-rs/pull/1396)
 - ❗ SHA-256 support is no longer experimental.
   The `unstable-sha256` Cargo feature is removed,
   `git_oid` always has room for a SHA-256 ID and its type,
@@ -111,6 +160,16 @@
   [#1363](https://github.com/rust-lang/git2-rs/pull/1363)
 - ❗ `git_refdb_backend` has a new `init` callback after `version`.
   [#1363](https://github.com/rust-lang/git2-rs/pull/1363)
+- ❗ Changed these bindings to match libgit2 2.0.0:
+  - `git_checkout_progress_cb` returns `c_int`
+  - `GIT_DIFF_UPDATE_INDEX` is `c_uint`
+  - `git_status_list` is an alias of `git_status`
+  - `GIT_STATUS_OPT_RENAMES_HEAD_TO_INDEX` is `git_status_renames_t`
+  - `GIT_STATUS_OPT_RENAMES_INDEX_TO_WORKDIR` is `git_status_renames_t`
+  - `git_status_opt_t` is renamed to `git_status_option_t`
+  - `GIT_STATUS_OPT_UPDATE_INDEX` is `c_uint`
+  <!-- -->
+  [#1396](https://github.com/rust-lang/git2-rs/pull/1396)
 - The vendored build now compiles libgit2's bundled reftable library.
   [#1363](https://github.com/rust-lang/git2-rs/pull/1363)
 - ❗ Removed deprecated bindings:

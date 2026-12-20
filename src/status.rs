@@ -39,7 +39,7 @@ pub enum StatusShow {
 /// Each instance appears as if it were a collection, having a length and
 /// allowing indexing, as well as providing an iterator.
 pub struct Statuses<'repo> {
-    raw: *mut raw::git_status_list,
+    raw: *mut raw::git_status,
 
     // Hm, not currently present, but can't hurt?
     _marker: marker::PhantomData<&'repo Repository>,
@@ -103,11 +103,20 @@ impl StatusOptions {
         Ok(self)
     }
 
-    fn flag(&mut self, flag: raw::git_status_opt_t, val: bool) -> &mut StatusOptions {
+    fn flag(&mut self, flag: raw::git_status_option_t, val: bool) -> &mut StatusOptions {
         if val {
             self.raw.flags |= flag as c_uint;
         } else {
             self.raw.flags &= !(flag as c_uint);
+        }
+        self
+    }
+
+    fn renames(&mut self, renames: raw::git_status_renames_t, val: bool) -> &mut StatusOptions {
+        if val {
+            self.raw.renames |= renames;
+        } else {
+            self.raw.renames &= !renames;
         }
         self
     }
@@ -117,7 +126,7 @@ impl StatusOptions {
     /// Untracked files will only be included if the workdir files are included
     /// in the status "show" option.
     pub fn include_untracked(&mut self, include: bool) -> &mut StatusOptions {
-        self.flag(raw::GIT_STATUS_OPT_INCLUDE_UNTRACKED, include)
+        self.flag(raw::GIT_STATUS_INCLUDE_UNTRACKED, include)
     }
 
     /// Flag whether ignored files will be included.
@@ -125,12 +134,12 @@ impl StatusOptions {
     /// The files will only be included if the workdir files are included
     /// in the status "show" option.
     pub fn include_ignored(&mut self, include: bool) -> &mut StatusOptions {
-        self.flag(raw::GIT_STATUS_OPT_INCLUDE_IGNORED, include)
+        self.flag(raw::GIT_STATUS_INCLUDE_IGNORED, include)
     }
 
     /// Flag to include unmodified files.
     pub fn include_unmodified(&mut self, include: bool) -> &mut StatusOptions {
-        self.flag(raw::GIT_STATUS_OPT_INCLUDE_UNMODIFIED, include)
+        self.flag(raw::GIT_STATUS_INCLUDE_UNMODIFIED, include)
     }
 
     /// Flag that submodules should be skipped.
@@ -138,60 +147,62 @@ impl StatusOptions {
     /// This only applies if there are no pending typechanges to the submodule
     /// (either from or to another type).
     pub fn exclude_submodules(&mut self, exclude: bool) -> &mut StatusOptions {
-        self.flag(raw::GIT_STATUS_OPT_EXCLUDE_SUBMODULES, exclude)
+        self.flag(raw::GIT_STATUS_EXCLUDE_SUBMODULES, exclude)
     }
 
     /// Flag that all files in untracked directories should be included.
     ///
     /// Normally if an entire directory is new then just the top-level directory
     /// is included (with a trailing slash on the entry name).
+    ///
+    /// This has no effect unless untracked files are included.
     pub fn recurse_untracked_dirs(&mut self, include: bool) -> &mut StatusOptions {
-        self.flag(raw::GIT_STATUS_OPT_RECURSE_UNTRACKED_DIRS, include)
+        self.flag(raw::GIT_STATUS_RECURSE_UNTRACKED_DIRS, include)
     }
 
     /// Indicates that the given paths should be treated as literals paths, not
     /// patterns.
     pub fn disable_pathspec_match(&mut self, include: bool) -> &mut StatusOptions {
-        self.flag(raw::GIT_STATUS_OPT_DISABLE_PATHSPEC_MATCH, include)
+        self.flag(raw::GIT_STATUS_DISABLE_PATHSPEC_MATCH, include)
     }
 
     /// Indicates that the contents of ignored directories should be included in
     /// the status.
     pub fn recurse_ignored_dirs(&mut self, include: bool) -> &mut StatusOptions {
-        self.flag(raw::GIT_STATUS_OPT_RECURSE_IGNORED_DIRS, include)
+        self.flag(raw::GIT_STATUS_RECURSE_IGNORED_DIRS, include)
     }
 
     /// Indicates that rename detection should be processed between the head.
     pub fn renames_head_to_index(&mut self, include: bool) -> &mut StatusOptions {
-        self.flag(raw::GIT_STATUS_OPT_RENAMES_HEAD_TO_INDEX, include)
+        self.renames(raw::GIT_STATUS_RENAMES_HEAD_TO_INDEX, include)
     }
 
     /// Indicates that rename detection should be run between the index and the
     /// working directory.
     pub fn renames_index_to_workdir(&mut self, include: bool) -> &mut StatusOptions {
-        self.flag(raw::GIT_STATUS_OPT_RENAMES_INDEX_TO_WORKDIR, include)
+        self.renames(raw::GIT_STATUS_RENAMES_INDEX_TO_WORKDIR, include)
     }
 
     /// Override the native case sensitivity for the file system and force the
     /// output to be in case sensitive order.
     pub fn sort_case_sensitively(&mut self, include: bool) -> &mut StatusOptions {
-        self.flag(raw::GIT_STATUS_OPT_SORT_CASE_SENSITIVELY, include)
+        self.flag(raw::GIT_STATUS_SORT_CASE_SENSITIVELY, include)
     }
 
     /// Override the native case sensitivity for the file system and force the
     /// output to be in case-insensitive order.
     pub fn sort_case_insensitively(&mut self, include: bool) -> &mut StatusOptions {
-        self.flag(raw::GIT_STATUS_OPT_SORT_CASE_INSENSITIVELY, include)
+        self.flag(raw::GIT_STATUS_SORT_CASE_INSENSITIVELY, include)
     }
 
     /// Indicates that rename detection should include rewritten files.
     pub fn renames_from_rewrites(&mut self, include: bool) -> &mut StatusOptions {
-        self.flag(raw::GIT_STATUS_OPT_RENAMES_FROM_REWRITES, include)
+        self.flag(raw::GIT_STATUS_RENAMES_FROM_REWRITES, include)
     }
 
     /// Bypasses the default status behavior of doing a "soft" index reload.
     pub fn no_refresh(&mut self, include: bool) -> &mut StatusOptions {
-        self.flag(raw::GIT_STATUS_OPT_NO_REFRESH, include)
+        self.flag(raw::GIT_STATUS_NO_RELOAD_INDEX, include)
     }
 
     /// Refresh the stat cache in the index for files are unchanged but have
@@ -199,20 +210,29 @@ impl StatusOptions {
     ///
     /// This will result in less work being done on subsequent calls to fetching
     /// the status.
+    ///
+    /// When enabled, failing to update the index fails the status.
+    /// When disabled, the index is left untouched.
+    /// When not set, the index is updated on a best-effort basis.
     pub fn update_index(&mut self, include: bool) -> &mut StatusOptions {
-        self.flag(raw::GIT_STATUS_OPT_UPDATE_INDEX, include)
+        self.raw.update_index = if include {
+            raw::GIT_INDEX_UPDATE_REQUIRED
+        } else {
+            raw::GIT_INDEX_UPDATE_NONE
+        };
+        self
     }
 
     // erm...
     #[allow(missing_docs)]
     pub fn include_unreadable(&mut self, include: bool) -> &mut StatusOptions {
-        self.flag(raw::GIT_STATUS_OPT_INCLUDE_UNREADABLE, include)
+        self.flag(raw::GIT_STATUS_INCLUDE_UNREADABLE, include)
     }
 
     // erm...
     #[allow(missing_docs)]
     pub fn include_unreadable_as_untracked(&mut self, include: bool) -> &mut StatusOptions {
-        self.flag(raw::GIT_STATUS_OPT_INCLUDE_UNREADABLE_AS_UNTRACKED, include)
+        self.flag(raw::GIT_STATUS_INCLUDE_UNREADABLE_AS_UNTRACKED, include)
     }
 
     /// Set threshold above which similar files will be considered renames.
@@ -252,7 +272,7 @@ impl<'repo> Statuses<'repo> {
     /// If there are no changes in status (according to the options given
     /// when the status list was created), this should return 0.
     pub fn len(&self) -> usize {
-        unsafe { raw::git_status_list_entrycount(self.raw) as usize }
+        unsafe { raw::git_status_entrycount(self.raw) as usize }
     }
 
     /// Return `true` if there is no status entry in this list.
@@ -270,14 +290,14 @@ impl<'repo> Statuses<'repo> {
 }
 
 impl<'repo> Binding for Statuses<'repo> {
-    type Raw = *mut raw::git_status_list;
-    unsafe fn from_raw(raw: *mut raw::git_status_list) -> Statuses<'repo> {
+    type Raw = *mut raw::git_status;
+    unsafe fn from_raw(raw: *mut raw::git_status) -> Statuses<'repo> {
         Statuses {
             raw,
             _marker: marker::PhantomData,
         }
     }
-    fn raw(&self) -> *mut raw::git_status_list {
+    fn raw(&self) -> *mut raw::git_status {
         self.raw
     }
 }
@@ -285,7 +305,7 @@ impl<'repo> Binding for Statuses<'repo> {
 impl<'repo> Drop for Statuses<'repo> {
     fn drop(&mut self) {
         unsafe {
-            raw::git_status_list_free(self.raw);
+            raw::git_status_free(self.raw);
         }
     }
 }
@@ -403,6 +423,100 @@ mod tests {
         assert_eq!(statuses.iter().count(), 1);
         let status = statuses.iter().next().unwrap();
         assert_eq!(status.path(), Ok("foo"));
+    }
+
+    #[test]
+    fn statuses_ignore_status_config() {
+        let (td, repo) = crate::test::repo_init();
+        let mut config = t!(repo.config());
+        t!(config.set_bool("status.renames", true));
+
+        // Stage a rename, and leave an untracked file in a new directory.
+        t!(std::fs::write(td.path().join("old"), "content\n"));
+        let mut index = t!(repo.index());
+        t!(index.add_path(Path::new("old")));
+        let tree = t!(repo.find_tree(t!(index.write_tree())));
+        let sig = t!(repo.signature());
+        let head = t!(t!(repo.head()).peel_to_commit());
+        t!(repo.commit(Some("HEAD"), &sig, &sig, "old", &tree, &[&head]));
+        t!(std::fs::rename(
+            td.path().join("old"),
+            td.path().join("new")
+        ));
+        t!(index.remove_path(Path::new("old")));
+        t!(index.add_path(Path::new("new")));
+        t!(index.write());
+        t!(std::fs::create_dir(td.path().join("dir")));
+        t!(File::create(td.path().join("dir/untracked")));
+
+        let entries = |opts: Option<&mut StatusOptions>| {
+            let statuses = t!(repo.statuses(opts));
+            let mut entries: Vec<_> = statuses
+                .iter()
+                .map(|e| (e.path().unwrap().to_owned(), e.status()))
+                .collect();
+            entries.sort();
+            entries
+        };
+
+        t!(config.set_str("status.showUntrackedFiles", "all"));
+        assert_eq!(
+            entries(Some(&mut StatusOptions::new())),
+            [
+                ("new".to_owned(), crate::Status::INDEX_NEW),
+                ("old".to_owned(), crate::Status::INDEX_DELETED),
+            ]
+        );
+
+        t!(config.set_str("status.showUntrackedFiles", "no"));
+        assert_eq!(
+            entries(None),
+            [
+                ("dir/untracked".to_owned(), crate::Status::WT_NEW),
+                ("new".to_owned(), crate::Status::INDEX_NEW),
+                ("old".to_owned(), crate::Status::INDEX_DELETED),
+            ]
+        );
+    }
+
+    #[test]
+    fn statuses_with_stale_index_stat() {
+        let (_td, repo) = crate::test::repo_init();
+        let (_staged, current) = crate::test::stage_with_stale_stat(&repo, "foo");
+
+        t!(repo.statuses(None));
+
+        let index = t!(crate::Index::open(&repo.path().join("index")));
+        let entry = index.get_path(Path::new("foo"), 0).unwrap();
+        assert_eq!(entry.mtime.seconds(), current);
+    }
+
+    #[test]
+    fn statuses_without_update_index() {
+        let (_td, repo) = crate::test::repo_init();
+        let (staged, _current) = crate::test::stage_with_stale_stat(&repo, "foo");
+
+        let mut opts = StatusOptions::new();
+        opts.update_index(false);
+        t!(repo.statuses(Some(&mut opts)));
+
+        let index = t!(crate::Index::open(&repo.path().join("index")));
+        let entry = index.get_path(Path::new("foo"), 0).unwrap();
+        assert_eq!(entry.mtime.seconds(), staged);
+    }
+
+    #[test]
+    fn statuses_update_index() {
+        let (_td, repo) = crate::test::repo_init();
+        let (_staged, current) = crate::test::stage_with_stale_stat(&repo, "foo");
+
+        let mut opts = StatusOptions::new();
+        opts.update_index(true);
+        t!(repo.statuses(Some(&mut opts)));
+
+        let index = t!(crate::Index::open(&repo.path().join("index")));
+        let entry = index.get_path(Path::new("foo"), 0).unwrap();
+        assert_eq!(entry.mtime.seconds(), current);
     }
 
     #[test]
