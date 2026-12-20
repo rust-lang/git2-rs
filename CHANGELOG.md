@@ -123,7 +123,6 @@
   - `PackBuilder::hash()`, replaced by `PackBuilder::name()`
   - `RepoBuilder::hardlinks()`, replaced by `RepoBuilder::clone_local()`
   - `RepoBuilder::local()`, replaced by `RepoBuilder::clone_local()`
-  - `Submodule::url_bytes()`, replaced by `Submodule::opt_url_bytes()`
   - `TransportProgress`, replaced by `IndexerProgress`
   <!-- -->
   [#1326](https://github.com/rust-lang/git2-rs/pull/1326)
@@ -133,6 +132,13 @@
   - `RepositoryInitOptions::no_dotgit_dir()`, replaced by `RepositoryInitOptions::workdir_path()`
   <!-- -->
   [#1363](https://github.com/rust-lang/git2-rs/pull/1363)
+- ❗ `Submodule::url_bytes()` now returns `Option<&[u8]>` instead of `&[u8]`.
+  Also deprecated `Submodule::opt_url_bytes()`, use `Submodule::url_bytes()` instead.
+  [#1398](https://github.com/rust-lang/git2-rs/pull/1398)
+- ❗ Removed type aliases that no public API uses:
+  - `StashApplyProgressCb`
+  - `StashCb`
+  [#1398](https://github.com/rust-lang/git2-rs/pull/1398)
 - The `log` dependency is now optional and enabled by the `cred` Cargo feature.
   [#1369](https://github.com/rust-lang/git2-rs/pull/1369)
 - `opts::get_extensions()` now includes `refstorage` by default.
