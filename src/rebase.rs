@@ -350,7 +350,9 @@ impl<'rebase> Binding for RebaseOperation<'rebase> {
 
 #[cfg(test)]
 mod tests {
+    use crate::build::CheckoutBuilder;
     use crate::{RebaseOperationType, RebaseOptions, Signature};
+    use std::panic::{self, AssertUnwindSafe};
     use std::{fs, path};
 
     #[test]
@@ -396,6 +398,30 @@ mod tests {
             let op = rebase.next();
             assert!(op.is_none());
         }
+    }
+
+    #[test]
+    fn checkout_callback_panic_in_next() {
+        let (_td, repo) = crate::test::repo_init();
+        let head = repo.head().unwrap();
+        let upstream = repo.reference_to_annotated_commit(&head).unwrap();
+        crate::test::commit(&repo);
+        repo.rebase(None, Some(&upstream), None, None).unwrap();
+
+        // Install the callback after the initial checkout so only next() can panic.
+        let mut checkout = CheckoutBuilder::new();
+        checkout.progress(|_, _, _| panic!("checkout progress"));
+        let mut opts = RebaseOptions::new();
+        opts.checkout_options(checkout);
+        let mut rebase = repo.open_rebase(Some(&mut opts)).unwrap();
+
+        let next = panic::catch_unwind(AssertUnwindSafe(|| {
+            rebase.next().map(|op| op.map(|op| op.id()))
+        }))
+        .expect("Rebase::next resumed the panic");
+        assert!(matches!(next, Some(Err(_))));
+        // The panic is left for a later, unrelated call to resume.
+        assert!(crate::panic::panicked());
     }
 
     #[test]
