@@ -1,7 +1,7 @@
 # Changelog
 
 ## 0.19.0+2.0.0 - 2026-12-20
-[0.18.8...0.19.0](https://github.com/rust-lang/git2-rs/compare/libgit2-sys-0.18.8+1.9.7...libgit2-sys-0.19.0+2.0.0)
+[0.18.9...0.19.0](https://github.com/rust-lang/git2-rs/compare/libgit2-sys-0.18.9+1.9.8...libgit2-sys-0.19.0+2.0.0)
 
 ### Added
 
@@ -230,6 +230,15 @@
 - HTTPS on Apple targets now uses OpenSSL instead of Secure Transport.
   This enables TLS 1.3 and post-quantum cryptography there.
   [#1397](https://github.com/rust-lang/git2-rs/pull/1397)
+
+## 0.18.9+1.9.8 - 2026-12-16
+[0.18.8...0.18.9](https://github.com/rust-lang/git2-rs/compare/libgit2-sys-0.18.8+1.9.7...libgit2-sys-0.18.9+1.9.8)
+
+### Changed
+
+- Updated to libgit2 [1.9.8](https://github.com/libgit2/libgit2/releases/tag/v1.9.8).
+  This is a security release. Visit the upstream release notes for details.
+  [#1393](https://github.com/rust-lang/git2-rs/pull/1393)
 
 ## 0.18.8+1.9.7 - 2026-08-21
 [0.18.7...0.18.8](https://github.com/rust-lang/git2-rs/compare/libgit2-sys-0.18.7+1.9.6...libgit2-sys-0.18.8+1.9.7)
