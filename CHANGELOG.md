@@ -139,6 +139,8 @@
   [#1363](https://github.com/rust-lang/git2-rs/pull/1363)
 - Declared the minimum supported Rust version as 1.87.
   [#1277](https://github.com/rust-lang/git2-rs/pull/1277)
+- HTTPS on Apple targets now uses OpenSSL instead of Secure Transport.
+  This enables TLS 1.3 and post-quantum cryptography there.
 
 ### Fixed
 

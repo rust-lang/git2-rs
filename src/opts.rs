@@ -288,6 +288,9 @@ pub unsafe fn set_verify_owner_validation(enabled: bool) -> Result<(), Error> {
 /// Set the SSL certificate-authority location to `file`. `file` is the location
 /// of a file containing several certificates concatenated together.
 ///
+/// On Apple targets,
+/// setting this stops libgit2 from consulting the system trust store.
+///
 /// # Safety
 ///
 /// This function is modifying a C global without synchronization, so it is not
@@ -311,6 +314,9 @@ where
 
 /// Set the SSL certificate-authority location to `path`. `path` is the location
 /// of a directory holding several certificates, one per file.
+///
+/// On Apple targets,
+/// setting this stops libgit2 from consulting the system trust store.
 ///
 /// # Safety
 ///
