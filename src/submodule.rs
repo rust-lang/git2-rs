@@ -58,7 +58,7 @@ impl<'repo> Submodule<'repo> {
     ///
     /// Returns `Ok(None)` if the URL isn't present
     pub fn url(&self) -> Result<Option<&str>, Error> {
-        match self.opt_url_bytes() {
+        match self.url_bytes() {
             Some(oub) => str::from_utf8(oub).map(Some).map_err(|e| e.into()),
             None => Ok(None),
         }
@@ -67,10 +67,16 @@ impl<'repo> Submodule<'repo> {
     /// Get the URL for the submodule.
     ///
     /// Returns `None` if the URL isn't present
-    // TODO: delete this method and fix the signature of `url_bytes` on next
-    // major version bump
-    pub fn opt_url_bytes(&self) -> Option<&[u8]> {
+    pub fn url_bytes(&self) -> Option<&[u8]> {
         unsafe { crate::opt_bytes(self, raw::git_submodule_url(self.raw)) }
+    }
+
+    /// Get the URL for the submodule.
+    ///
+    /// Returns `None` if the URL isn't present
+    #[deprecated(since = "0.22.0", note = "use `Submodule::url_bytes` instead")]
+    pub fn opt_url_bytes(&self) -> Option<&[u8]> {
+        self.url_bytes()
     }
 
     /// Get the submodule's name.
@@ -350,7 +356,7 @@ mod tests {
         let mut s = submodules.remove(0);
         assert_eq!(s.name(), Ok("bar"));
         assert_eq!(s.url(), Ok(Some("/path/to/nowhere")));
-        assert_eq!(s.opt_url_bytes(), Some(&b"/path/to/nowhere"[..]));
+        assert_eq!(s.url_bytes(), Some(&b"/path/to/nowhere"[..]));
         assert_eq!(s.branch(), Ok(None));
         assert!(s.head_id().is_none());
         assert!(s.index_id().is_none());
