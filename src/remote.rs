@@ -650,12 +650,12 @@ impl<'cb> Binding for FetchOptions<'cb> {
                 .as_ref()
                 .map(|m| m.raw())
                 .unwrap_or_else(|| ProxyOptions::new().raw()),
-            prune: crate::call::convert(&self.prune),
+            prune: crate::call::convert(&mut { self.prune }),
             // `update_fetchhead` is an incorrectly named option which contains both
             // the `UPDATE_FETCHHEAD` and `REPORT_UNCHANGED` flags.
             // See https://github.com/libgit2/libgit2/pull/6806
             update_fetchhead: self.update_flags.bits() as c_uint,
-            download_tags: crate::call::convert(&self.download_tags),
+            download_tags: crate::call::convert(&mut { self.download_tags }),
             depth: self.depth,
             follow_redirects: self.follow_redirects.raw(),
             custom_headers: git_strarray {

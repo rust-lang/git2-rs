@@ -39,6 +39,10 @@ impl Binding for ApplyLocation {
 /// Options to specify when applying a diff
 pub struct ApplyOptions<'cb> {
     raw: raw::git_apply_options,
+    callbacks: ApplyCallbacks<'cb>,
+}
+
+struct ApplyCallbacks<'cb> {
     hunk_cb: Option<Box<HunkCB<'cb>>>,
     delta_cb: Option<Box<DeltaCB<'cb>>>,
 }
@@ -50,7 +54,7 @@ extern "C" fn delta_cb_c(delta: *const raw::git_diff_delta, data: *mut c_void) -
     panic::wrap(|| {
         let delta = unsafe { Binding::from_raw_opt(delta as *mut _) };
 
-        let payload = unsafe { &mut *(data as *mut ApplyOptions<'_>) };
+        let payload = unsafe { &mut *(data as *mut ApplyCallbacks<'_>) };
         let callback = match payload.delta_cb {
             Some(ref mut c) => c,
             None => return -1,
@@ -70,7 +74,7 @@ extern "C" fn hunk_cb_c(hunk: *const raw::git_diff_hunk, data: *mut c_void) -> c
     panic::wrap(|| {
         let hunk = unsafe { Binding::from_raw_opt(hunk) };
 
-        let payload = unsafe { &mut *(data as *mut ApplyOptions<'_>) };
+        let payload = unsafe { &mut *(data as *mut ApplyCallbacks<'_>) };
         let callback = match payload.hunk_cb {
             Some(ref mut c) => c,
             None => return -1,
@@ -91,8 +95,10 @@ impl<'cb> ApplyOptions<'cb> {
     pub fn new() -> Self {
         let mut opts = Self {
             raw: unsafe { mem::zeroed() },
-            hunk_cb: None,
-            delta_cb: None,
+            callbacks: ApplyCallbacks {
+                hunk_cb: None,
+                delta_cb: None,
+            },
         };
         assert_eq!(
             unsafe { raw::git_apply_options_init(&mut opts.raw, raw::GIT_APPLY_OPTIONS_VERSION) },
@@ -121,7 +127,7 @@ impl<'cb> ApplyOptions<'cb> {
     where
         F: FnMut(Option<DiffHunk<'_>>) -> bool + 'cb,
     {
-        self.hunk_cb = Some(Box::new(cb) as Box<HunkCB<'cb>>);
+        self.callbacks.hunk_cb = Some(Box::new(cb) as Box<HunkCB<'cb>>);
 
         self.raw.hunk_cb = Some(hunk_cb_c);
 
@@ -133,7 +139,7 @@ impl<'cb> ApplyOptions<'cb> {
     where
         F: FnMut(Option<DiffDelta<'_>>) -> bool + 'cb,
     {
-        self.delta_cb = Some(Box::new(cb) as Box<DeltaCB<'cb>>);
+        self.callbacks.delta_cb = Some(Box::new(cb) as Box<DeltaCB<'cb>>);
 
         self.raw.delta_cb = Some(delta_cb_c);
 
@@ -148,8 +154,10 @@ impl<'cb> ApplyOptions<'cb> {
     /// must not outlive the [`ApplyOptions`] instance.
     pub unsafe fn raw(&mut self) -> *const raw::git_apply_options {
         // Set the payload here instead of when a callback is registered, so
-        // that it still points at `self` if the options have been moved since.
-        self.raw.payload = self as *mut _ as *mut _;
+        // that it still points at `self.callbacks` if the options have been
+        // moved since. Pointing only to the disjoint `callbacks` field avoids
+        // aliasing `self.raw` when callbacks run.
+        self.raw.payload = (&mut self.callbacks as *mut ApplyCallbacks<'cb>).cast();
         &self.raw as *const _
     }
 }

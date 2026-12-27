@@ -252,7 +252,11 @@ impl BlameOptions {
             0
         );
 
-        unsafe { Binding::from_raw(&raw as *const _ as *mut _) }
+        BlameOptions { raw }
+    }
+
+    pub(crate) fn raw_mut(&mut self) -> *mut raw::git_blame_options {
+        &mut self.raw
     }
 
     fn flag(&mut self, opt: u32, val: bool) -> &mut BlameOptions {
@@ -377,6 +381,11 @@ impl Binding for BlameOptions {
     }
 
     fn raw(&self) -> *mut raw::git_blame_options {
+        // `git_blame_options` is pure POD and `BlameOptions` is `Send + Sync`,
+        // so wrapping `raw` in `UnsafeCell` would be a SemVer break (`!Sync`).
+        // libgit2's `git_blame_file` only reads the options (via `const`
+        // `normalize_options`), and internal callers with `&mut BlameOptions`
+        // use `raw_mut()`.
         &self.raw as *const _ as *mut _
     }
 }
@@ -596,5 +605,11 @@ mod tests {
             ),
             result
         );
+    }
+
+    #[test]
+    fn blame_options_send_sync() {
+        fn assert_send_sync<T: Send + Sync>() {}
+        assert_send_sync::<crate::BlameOptions>();
     }
 }

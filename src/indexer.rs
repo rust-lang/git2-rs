@@ -221,7 +221,7 @@ impl<'odb> Indexer<'odb> {
 
 impl io::Write for Indexer<'_> {
     fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
-        let ptr = buf.as_ptr() as *mut c_void;
+        let ptr = buf.as_ptr() as *const c_void;
         let len = buf.len();
         let res = unsafe { raw::git_indexer_append(self.raw, ptr, len, &mut self.progress) };
         if res < 0 {

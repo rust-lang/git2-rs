@@ -2567,7 +2567,7 @@ impl Repository {
                 &mut raw,
                 self.raw(),
                 path,
-                opts.map(|s| s.raw())
+                opts.map(|s| s.raw_mut())
             ));
             Ok(Binding::from_raw(raw))
         }
@@ -3668,11 +3668,11 @@ impl RepositoryInitOptions {
         );
         opts.flags = self.flags;
         opts.mode = self.mode;
-        opts.workdir_path = crate::call::convert(&self.workdir_path);
-        opts.description = crate::call::convert(&self.description);
-        opts.template_path = crate::call::convert(&self.template_path);
-        opts.initial_head = crate::call::convert(&self.initial_head);
-        opts.origin_url = crate::call::convert(&self.origin_url);
+        opts.workdir_path = crate::call::convert(&mut &self.workdir_path);
+        opts.description = crate::call::convert(&mut &self.description);
+        opts.template_path = crate::call::convert(&mut &self.template_path);
+        opts.initial_head = crate::call::convert(&mut &self.initial_head);
+        opts.origin_url = crate::call::convert(&mut &self.origin_url);
         if let Some(oid_type) = self.oid_type {
             opts.oid_type = oid_type;
         }

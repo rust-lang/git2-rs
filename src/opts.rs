@@ -69,11 +69,11 @@ pub unsafe fn reset_search_path(level: ConfigLevel) -> Result<(), Error> {
 pub unsafe fn get_search_path(level: ConfigLevel) -> Result<CString, Error> {
     crate::init();
     let buf = Buf::new();
-    try_call!(raw::git_libgit2_opts(
+    crate::call::c_try(raw::git_libgit2_opts(
         raw::GIT_OPT_GET_SEARCH_PATH as libc::c_int,
         level as libc::c_int,
-        buf.raw() as *const _
-    ));
+        buf.raw(),
+    ))?;
     buf.into_c_string()
 }
 

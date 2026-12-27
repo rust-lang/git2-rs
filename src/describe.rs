@@ -1,3 +1,4 @@
+use std::cell::UnsafeCell;
 use std::ffi::CString;
 use std::marker;
 use std::mem;
@@ -17,7 +18,7 @@ pub struct Describe<'repo> {
 
 /// Options which indicate how a `Describe` is created.
 pub struct DescribeOptions {
-    raw: raw::git_describe_options,
+    raw: UnsafeCell<raw::git_describe_options>,
     pattern: CString,
 }
 
@@ -111,18 +112,18 @@ impl Default for DescribeOptions {
 impl DescribeOptions {
     /// Creates a new blank set of formatting options for a description.
     pub fn new() -> DescribeOptions {
-        let mut opts = DescribeOptions {
-            raw: unsafe { mem::zeroed() },
+        let mut raw: raw::git_describe_options = unsafe { mem::zeroed() };
+        raw.version = 1;
+        raw.max_candidates_tags = 10;
+        DescribeOptions {
+            raw: UnsafeCell::new(raw),
             pattern: CString::new(Vec::new()).unwrap(),
-        };
-        opts.raw.version = 1;
-        opts.raw.max_candidates_tags = 10;
-        opts
+        }
     }
 
     #[allow(missing_docs)]
     pub fn max_candidates_tags(&mut self, max: u32) -> &mut Self {
-        self.raw.max_candidates_tags = max as c_uint;
+        self.raw.get_mut().max_candidates_tags = max as c_uint;
         self
     }
 
@@ -130,7 +131,7 @@ impl DescribeOptions {
     ///
     /// This behaves like the `--tags` option to git-describe.
     pub fn describe_tags(&mut self) -> &mut Self {
-        self.raw.describe_strategy = raw::GIT_DESCRIBE_TAGS as c_uint;
+        self.raw.get_mut().describe_strategy = raw::GIT_DESCRIBE_TAGS as c_uint;
         self
     }
 
@@ -138,14 +139,14 @@ impl DescribeOptions {
     ///
     /// This behaves like the `--all` option to git-describe.
     pub fn describe_all(&mut self) -> &mut Self {
-        self.raw.describe_strategy = raw::GIT_DESCRIBE_ALL as c_uint;
+        self.raw.get_mut().describe_strategy = raw::GIT_DESCRIBE_ALL as c_uint;
         self
     }
 
     /// Indicates when calculating the distance from the matching tag or
     /// reference whether to only walk down the first-parent ancestry.
     pub fn only_follow_first_parent(&mut self, follow: bool) -> &mut Self {
-        self.raw.only_follow_first_parent = follow as c_int;
+        self.raw.get_mut().only_follow_first_parent = follow as c_int;
         self
     }
 
@@ -153,14 +154,14 @@ impl DescribeOptions {
     /// normally fail. This option indicates, however, that it will instead fall
     /// back to showing the full id of the commit.
     pub fn show_commit_oid_as_fallback(&mut self, show: bool) -> &mut Self {
-        self.raw.show_commit_oid_as_fallback = show as c_int;
+        self.raw.get_mut().show_commit_oid_as_fallback = show as c_int;
         self
     }
 
     #[allow(missing_docs)]
     pub fn pattern(&mut self, pattern: &str) -> Result<&mut Self, Error> {
         self.pattern = CString::new(pattern)?;
-        self.raw.pattern = self.pattern.as_ptr();
+        self.raw.get_mut().pattern = self.pattern.as_ptr();
         Ok(self)
     }
 }
@@ -172,7 +173,7 @@ impl Binding for DescribeOptions {
         panic!("unimplemened")
     }
     fn raw(&self) -> *mut raw::git_describe_options {
-        &self.raw as *const _ as *mut _
+        self.raw.get()
     }
 }
 
