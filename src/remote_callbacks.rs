@@ -1,4 +1,5 @@
 use libc::{c_char, c_int, c_uint, c_void, size_t};
+use std::cell::UnsafeCell;
 use std::ffi::CStr;
 use std::mem;
 use std::ptr;
@@ -18,6 +19,10 @@ use crate::{
 /// These callbacks are used to manage facilities such as authentication,
 /// transfer progress, etc.
 pub struct RemoteCallbacks<'a> {
+    inner: UnsafeCell<RemoteCallbacksInner<'a>>,
+}
+
+struct RemoteCallbacksInner<'a> {
     push_progress: Option<Box<PushTransferProgress<'a>>>,
     progress: Option<Box<IndexerProgress<'a>>>,
     pack_progress: Option<Box<PackProgress<'a>>>,
@@ -110,15 +115,17 @@ impl<'a> RemoteCallbacks<'a> {
     /// Creates a new set of empty callbacks
     pub fn new() -> RemoteCallbacks<'a> {
         RemoteCallbacks {
-            credentials: None,
-            progress: None,
-            pack_progress: None,
-            sideband_progress: None,
-            update_tips: None,
-            certificate_check: None,
-            push_update_reference: None,
-            push_progress: None,
-            push_negotiation: None,
+            inner: UnsafeCell::new(RemoteCallbacksInner {
+                credentials: None,
+                progress: None,
+                pack_progress: None,
+                sideband_progress: None,
+                update_tips: None,
+                certificate_check: None,
+                push_update_reference: None,
+                push_progress: None,
+                push_negotiation: None,
+            }),
         }
     }
 
@@ -147,7 +154,7 @@ impl<'a> RemoteCallbacks<'a> {
     where
         F: FnMut(&str, Option<&str>, CredentialType) -> Result<Cred, Error> + 'a,
     {
-        self.credentials = Some(Box::new(cb) as Box<Credentials<'a>>);
+        self.inner.get_mut().credentials = Some(Box::new(cb) as Box<Credentials<'a>>);
         self
     }
 
@@ -156,7 +163,7 @@ impl<'a> RemoteCallbacks<'a> {
     where
         F: FnMut(Progress<'_>) -> bool + 'a,
     {
-        self.progress = Some(Box::new(cb) as Box<IndexerProgress<'a>>);
+        self.inner.get_mut().progress = Some(Box::new(cb) as Box<IndexerProgress<'a>>);
         self
     }
 
@@ -168,7 +175,7 @@ impl<'a> RemoteCallbacks<'a> {
     where
         F: FnMut(&[u8]) -> bool + 'a,
     {
-        self.sideband_progress = Some(Box::new(cb) as Box<TransportMessage<'a>>);
+        self.inner.get_mut().sideband_progress = Some(Box::new(cb) as Box<TransportMessage<'a>>);
         self
     }
 
@@ -178,7 +185,7 @@ impl<'a> RemoteCallbacks<'a> {
     where
         F: FnMut(&str, Oid, Oid) -> bool + 'a,
     {
-        self.update_tips = Some(Box::new(cb) as Box<UpdateTips<'a>>);
+        self.inner.get_mut().update_tips = Some(Box::new(cb) as Box<UpdateTips<'a>>);
         self
     }
 
@@ -189,7 +196,7 @@ impl<'a> RemoteCallbacks<'a> {
     where
         F: FnMut(&Cert<'_>, &str) -> Result<CertificateCheckStatus, Error> + 'a,
     {
-        self.certificate_check = Some(Box::new(cb) as Box<CertificateCheck<'a>>);
+        self.inner.get_mut().certificate_check = Some(Box::new(cb) as Box<CertificateCheck<'a>>);
         self
     }
 
@@ -202,7 +209,8 @@ impl<'a> RemoteCallbacks<'a> {
     where
         F: FnMut(&str, Option<&str>) -> Result<(), Error> + 'a,
     {
-        self.push_update_reference = Some(Box::new(cb) as Box<PushUpdateReference<'a>>);
+        self.inner.get_mut().push_update_reference =
+            Some(Box::new(cb) as Box<PushUpdateReference<'a>>);
         self
     }
 
@@ -216,7 +224,7 @@ impl<'a> RemoteCallbacks<'a> {
     where
         F: FnMut(usize, usize, usize) + 'a,
     {
-        self.push_progress = Some(Box::new(cb) as Box<PushTransferProgress<'a>>);
+        self.inner.get_mut().push_progress = Some(Box::new(cb) as Box<PushTransferProgress<'a>>);
         self
     }
 
@@ -233,7 +241,7 @@ impl<'a> RemoteCallbacks<'a> {
     where
         F: FnMut(PackBuilderStage, usize, usize) + 'a,
     {
-        self.pack_progress = Some(Box::new(cb) as Box<PackProgress<'a>>);
+        self.inner.get_mut().pack_progress = Some(Box::new(cb) as Box<PackProgress<'a>>);
         self
     }
 
@@ -247,7 +255,7 @@ impl<'a> RemoteCallbacks<'a> {
     where
         F: FnMut(&[PushUpdate<'_>]) -> Result<(), Error> + 'a,
     {
-        self.push_negotiation = Some(Box::new(cb) as Box<PushNegotiation<'a>>);
+        self.inner.get_mut().push_negotiation = Some(Box::new(cb) as Box<PushNegotiation<'a>>);
         self
     }
 }
@@ -267,40 +275,55 @@ impl<'a> Binding for RemoteCallbacks<'a> {
             0
         );
 
-        if self.progress.is_some() {
-            callbacks.transfer_progress = Some(transfer_progress_cb);
+        let mut has_callbacks = false;
+        {
+            let inner = unsafe { &*self.inner.get() };
+            if inner.progress.is_some() {
+                callbacks.transfer_progress = Some(transfer_progress_cb);
+                has_callbacks = true;
+            }
+            if inner.credentials.is_some() {
+                callbacks.credentials = Some(credentials_cb);
+                has_callbacks = true;
+            }
+            if inner.sideband_progress.is_some() {
+                callbacks.sideband_progress = Some(sideband_progress_cb);
+                has_callbacks = true;
+            }
+            if inner.certificate_check.is_some() {
+                callbacks.certificate_check = Some(certificate_check_cb);
+                has_callbacks = true;
+            }
+            if inner.push_update_reference.is_some() {
+                callbacks.push_update_reference = Some(push_update_reference_cb);
+                has_callbacks = true;
+            }
+            if inner.push_progress.is_some() {
+                callbacks.push_transfer_progress = Some(push_transfer_progress_cb);
+                has_callbacks = true;
+            }
+            if inner.pack_progress.is_some() {
+                callbacks.pack_progress = Some(pack_progress_cb);
+                has_callbacks = true;
+            }
+            if inner.update_tips.is_some() {
+                let f: extern "C" fn(
+                    *const c_char,
+                    *const raw::git_oid,
+                    *const raw::git_oid,
+                    *mut c_void,
+                ) -> c_int = update_tips_cb;
+                callbacks.update_tips = Some(f);
+                has_callbacks = true;
+            }
+            if inner.push_negotiation.is_some() {
+                callbacks.push_negotiation = Some(push_negotiation_cb);
+                has_callbacks = true;
+            }
         }
-        if self.credentials.is_some() {
-            callbacks.credentials = Some(credentials_cb);
+        if has_callbacks {
+            callbacks.payload = self.inner.get().cast();
         }
-        if self.sideband_progress.is_some() {
-            callbacks.sideband_progress = Some(sideband_progress_cb);
-        }
-        if self.certificate_check.is_some() {
-            callbacks.certificate_check = Some(certificate_check_cb);
-        }
-        if self.push_update_reference.is_some() {
-            callbacks.push_update_reference = Some(push_update_reference_cb);
-        }
-        if self.push_progress.is_some() {
-            callbacks.push_transfer_progress = Some(push_transfer_progress_cb);
-        }
-        if self.pack_progress.is_some() {
-            callbacks.pack_progress = Some(pack_progress_cb);
-        }
-        if self.update_tips.is_some() {
-            let f: extern "C" fn(
-                *const c_char,
-                *const raw::git_oid,
-                *const raw::git_oid,
-                *mut c_void,
-            ) -> c_int = update_tips_cb;
-            callbacks.update_tips = Some(f);
-        }
-        if self.push_negotiation.is_some() {
-            callbacks.push_negotiation = Some(push_negotiation_cb);
-        }
-        callbacks.payload = self as *const _ as *mut _;
         callbacks
     }
 }
@@ -313,7 +336,7 @@ extern "C" fn credentials_cb(
     payload: *mut c_void,
 ) -> c_int {
     let ok = panic::wrap(|| {
-        let payload = unsafe { &mut *(payload as *mut RemoteCallbacks<'_>) };
+        let payload = unsafe { &mut *(payload as *mut RemoteCallbacksInner<'_>) };
         let callback = payload
             .credentials
             .as_mut()
@@ -357,7 +380,7 @@ extern "C" fn transfer_progress_cb(
     payload: *mut c_void,
 ) -> c_int {
     let ok = panic::wrap(|| {
-        let payload = unsafe { &mut *(payload as *mut RemoteCallbacks<'_>) };
+        let payload = unsafe { &mut *(payload as *mut RemoteCallbacksInner<'_>) };
         let callback = match payload.progress {
             Some(ref mut c) => c,
             None => return true,
@@ -374,7 +397,7 @@ extern "C" fn transfer_progress_cb(
 
 extern "C" fn sideband_progress_cb(str: *const c_char, len: c_int, payload: *mut c_void) -> c_int {
     let ok = panic::wrap(|| {
-        let payload = unsafe { &mut *(payload as *mut RemoteCallbacks<'_>) };
+        let payload = unsafe { &mut *(payload as *mut RemoteCallbacksInner<'_>) };
         let callback = match payload.sideband_progress {
             Some(ref mut c) => c,
             None => return true,
@@ -396,7 +419,7 @@ extern "C" fn update_tips_cb(
     data: *mut c_void,
 ) -> c_int {
     let ok = panic::wrap(|| {
-        let payload = unsafe { &mut *(data as *mut RemoteCallbacks<'_>) };
+        let payload = unsafe { &mut *(data as *mut RemoteCallbacksInner<'_>) };
         let callback = match payload.update_tips {
             Some(ref mut c) => c,
             None => return true,
@@ -420,7 +443,7 @@ extern "C" fn certificate_check_cb(
     data: *mut c_void,
 ) -> c_int {
     let ok = panic::wrap(|| {
-        let payload = unsafe { &mut *(data as *mut RemoteCallbacks<'_>) };
+        let payload = unsafe { &mut *(data as *mut RemoteCallbacksInner<'_>) };
         let callback = match payload.certificate_check {
             Some(ref mut c) => c,
             None => return Ok(CertificateCheckStatus::CertificatePassthrough),
@@ -446,7 +469,7 @@ extern "C" fn push_update_reference_cb(
     data: *mut c_void,
 ) -> c_int {
     panic::wrap(|| {
-        let payload = unsafe { &mut *(data as *mut RemoteCallbacks<'_>) };
+        let payload = unsafe { &mut *(data as *mut RemoteCallbacksInner<'_>) };
         let callback = match payload.push_update_reference {
             Some(ref mut c) => c,
             None => return 0,
@@ -472,7 +495,7 @@ extern "C" fn push_transfer_progress_cb(
     data: *mut c_void,
 ) -> c_int {
     panic::wrap(|| {
-        let payload = unsafe { &mut *(data as *mut RemoteCallbacks<'_>) };
+        let payload = unsafe { &mut *(data as *mut RemoteCallbacksInner<'_>) };
         let callback = match payload.push_progress {
             Some(ref mut c) => c,
             None => return 0,
@@ -492,7 +515,7 @@ extern "C" fn pack_progress_cb(
     data: *mut c_void,
 ) -> c_int {
     panic::wrap(|| {
-        let payload = unsafe { &mut *(data as *mut RemoteCallbacks<'_>) };
+        let payload = unsafe { &mut *(data as *mut RemoteCallbacksInner<'_>) };
         let callback = match payload.pack_progress {
             Some(ref mut c) => c,
             None => return 0,
@@ -513,7 +536,7 @@ extern "C" fn push_negotiation_cb(
     payload: *mut c_void,
 ) -> c_int {
     panic::wrap(|| {
-        let payload = unsafe { &mut *(payload as *mut RemoteCallbacks<'_>) };
+        let payload = unsafe { &mut *(payload as *mut RemoteCallbacksInner<'_>) };
         let callback = match payload.push_negotiation {
             Some(ref mut c) => c,
             None => return 0,
@@ -526,4 +549,28 @@ extern "C" fn push_negotiation_cb(
         }
     })
     .unwrap_or(-1)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn callbacks_mutate_through_raw_payload() {
+        let mut calls = 0usize;
+        let mut last = (0usize, 0usize, 0usize);
+        {
+            let mut cbs = RemoteCallbacks::new();
+            cbs.push_transfer_progress(|current, total, bytes| {
+                calls += 1;
+                last = (current, total, bytes);
+            });
+            let raw = cbs.raw();
+            let cb = raw.push_transfer_progress.unwrap();
+            assert_eq!(cb(1, 2, 100, raw.payload), 0);
+            assert_eq!(cb(2, 2, 250, raw.payload), 0);
+        }
+        assert_eq!(calls, 2);
+        assert_eq!(last, (2, 2, 250));
+    }
 }

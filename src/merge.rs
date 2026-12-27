@@ -127,7 +127,7 @@ impl MergeOptions {
     }
 
     /// Specify a side to favor for resolving conflicts
-    pub fn file_favor(&mut self, favor: FileFavor) -> &mut MergeOptions {
+    pub fn file_favor(&mut self, mut favor: FileFavor) -> &mut MergeOptions {
         self.raw.file_favor = favor.convert();
         self
     }
@@ -276,7 +276,7 @@ impl MergeFileOptions {
     }
 
     /// Specify a side to favor for resolving conflicts
-    pub fn favor(&mut self, favor: FileFavor) -> &mut MergeFileOptions {
+    pub fn favor(&mut self, mut favor: FileFavor) -> &mut MergeFileOptions {
         self.raw.favor = favor.convert();
         self
     }

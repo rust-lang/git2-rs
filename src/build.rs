@@ -591,14 +591,15 @@ impl<'cb> CheckoutBuilder<'cb> {
             opts.progress_cb = Some(progress_cb);
             #[expect(deprecated, reason = "remove if libgit2 drops it")]
             {
-                opts.progress_payload = self as *mut _ as *mut _;
+                opts.progress_payload =
+                    (&mut self.progress as *mut Option<Box<Progress<'cb>>>).cast();
             }
         }
         if self.notify.is_some() {
             opts.notify_cb = Some(notify_cb);
             #[expect(deprecated, reason = "remove if libgit2 drops it")]
             {
-                opts.notify_payload = self as *mut _ as *mut _;
+                opts.notify_payload = (&mut self.notify as *mut Option<Box<Notify<'cb>>>).cast();
             }
             opts.notify_flags = self.notify_flags.bits() as c_uint;
         }
@@ -613,8 +614,8 @@ extern "C" fn progress_cb(
     data: *mut c_void,
 ) -> c_int {
     panic::wrap(|| {
-        let payload = unsafe { &mut *(data as *mut CheckoutBuilder<'_>) };
-        let callback = match payload.progress {
+        let progress = unsafe { &mut *(data as *mut Option<Box<Progress<'_>>>) };
+        let callback = match progress {
             Some(ref mut c) => c,
             None => return 0,
         };
@@ -639,8 +640,8 @@ extern "C" fn notify_cb(
 ) -> c_int {
     // pack callback etc
     panic::wrap(|| {
-        let payload = unsafe { &mut *(data as *mut CheckoutBuilder<'_>) };
-        let callback = match payload.notify {
+        let notify = unsafe { &mut *(data as *mut Option<Box<Notify<'_>>>) };
+        let callback = match notify {
             Some(ref mut c) => c,
             None => return 0,
         };
@@ -977,6 +978,29 @@ mod tests {
                 (Some("foo".into()), 1, 1),
             ]
         );
+    }
+
+    #[test]
+    fn progress_and_notify_callbacks_same_builder() {
+        let (_td, repo) = crate::test::repo_init();
+        crate::test::commit(&repo);
+        fs::write(repo.workdir().unwrap().join("foo"), "changed").unwrap();
+
+        let mut progressed = false;
+        let mut notified = false;
+        let mut opts = CheckoutBuilder::new();
+        opts.force()
+            .notify_on(CheckoutNotificationType::all())
+            .progress(|_, _, _| progressed = true)
+            .notify(|_, _, _, _, _| {
+                notified = true;
+                true
+            });
+        t!(repo.checkout_head(Some(&mut opts)));
+        drop(opts);
+
+        assert!(progressed);
+        assert!(notified);
     }
 
     #[test]

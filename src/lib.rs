@@ -955,7 +955,7 @@ impl ObjectType {
 
     /// Convert this kind into its raw representation
     pub fn raw(&self) -> raw::git_object_t {
-        call::convert(self)
+        call::convert(&mut { *self })
     }
 
     /// Convert a string object type representation to its object type.

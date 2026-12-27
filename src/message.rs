@@ -1,4 +1,5 @@
 use core::ops::Range;
+use std::cell::UnsafeCell;
 use std::ffi::CStr;
 use std::ffi::CString;
 use std::iter::FusedIterator;
@@ -104,18 +105,18 @@ impl MessageTrailersBytes {
 }
 
 struct MessageTrailers {
-    raw: raw::git_message_trailer_array,
+    raw: UnsafeCell<raw::git_message_trailer_array>,
 }
 
 impl MessageTrailers {
     fn new() -> MessageTrailers {
         crate::init();
-        unsafe {
-            Binding::from_raw(&mut raw::git_message_trailer_array {
+        MessageTrailers {
+            raw: UnsafeCell::new(raw::git_message_trailer_array {
                 trailers: ptr::null_mut(),
                 count: 0,
                 _trailer_block: ptr::null_mut(),
-            } as *mut _)
+            }),
         }
     }
     fn iter(&self) -> MessageTrailersIterator<'_> {
@@ -123,23 +124,23 @@ impl MessageTrailers {
             trailers: self,
             range: Range {
                 start: 0,
-                end: self.raw.count,
+                end: self.len(),
             },
         }
     }
     fn len(&self) -> usize {
-        self.raw.count
+        unsafe { (*self.raw.get()).count }
     }
     /// Whether there are no trailers
     fn is_empty(&self) -> bool {
-        self.raw.count == 0
+        self.len() == 0
     }
 }
 
 impl Drop for MessageTrailers {
     fn drop(&mut self) {
         unsafe {
-            raw::git_message_trailer_array_free(&mut self.raw);
+            raw::git_message_trailer_array_free(self.raw.get_mut());
         }
     }
 }
@@ -147,10 +148,12 @@ impl Drop for MessageTrailers {
 impl Binding for MessageTrailers {
     type Raw = *mut raw::git_message_trailer_array;
     unsafe fn from_raw(raw: *mut raw::git_message_trailer_array) -> MessageTrailers {
-        MessageTrailers { raw: *raw }
+        MessageTrailers {
+            raw: UnsafeCell::new(*raw),
+        }
     }
     fn raw(&self) -> *mut raw::git_message_trailer_array {
-        &self.raw as *const _ as *mut _
+        self.raw.get()
     }
 }
 
@@ -160,7 +163,7 @@ struct MessageTrailersIterator<'a> {
 }
 
 fn to_raw_tuple(trailers: &MessageTrailers, index: usize) -> (*const c_char, *const c_char) {
-    let addr = trailers.raw.trailers.wrapping_add(index);
+    let addr = unsafe { (*trailers.raw.get()).trailers }.wrapping_add(index);
     unsafe { ((*addr).key, (*addr).value) }
 }
 
@@ -351,5 +354,48 @@ Signed-off-by: Lieutenant \xe2\x28\xa1prout
             }
             map
         }
+    }
+
+    #[test]
+    fn trailers_raw_mutation_via_shared_ref() {
+        // Pure-Rust aliasing regression test for #1381 (Miri-compatible):
+        // libgit2 writes into `git_message_trailer_array` through the pointer
+        // returned by `Binding::raw(&self)`.
+        use super::{to_bytes_tuple, to_str_tuple, MessageTrailers};
+        use crate::raw;
+        use crate::util::Binding;
+        use std::cell::UnsafeCell;
+        use std::ptr;
+
+        let key = b"Signed-off-by\0";
+        let val = b"Test User\0";
+        let mut block = *b"Signed-off-by: Test User\0";
+        let mut entries = [raw::git_message_trailer {
+            key: key.as_ptr().cast(),
+            value: val.as_ptr().cast(),
+        }];
+
+        let trailers = MessageTrailers {
+            raw: UnsafeCell::new(raw::git_message_trailer_array {
+                trailers: ptr::null_mut(),
+                count: 0,
+                _trailer_block: ptr::null_mut(),
+            }),
+        };
+        unsafe {
+            let raw_ptr = trailers.raw();
+            (*raw_ptr).trailers = entries.as_mut_ptr();
+            (*raw_ptr).count = entries.len();
+            (*raw_ptr)._trailer_block = block.as_mut_ptr().cast();
+        }
+        assert_eq!(trailers.len(), 1);
+        assert!(!trailers.is_empty());
+        assert_eq!(to_str_tuple(&trailers, 0), ("Signed-off-by", "Test User"));
+        assert_eq!(
+            to_bytes_tuple(&trailers, 0),
+            (&b"Signed-off-by"[..], &b"Test User"[..])
+        );
+        // Avoid calling `git_message_trailer_array_free` on stack-backed memory.
+        std::mem::forget(trailers);
     }
 }

@@ -60,7 +60,7 @@ impl<'a> StashSaveOptions<'a> {
     /// structure is not moved, modified, or used elsewhere.
     pub unsafe fn raw(&mut self) -> *const raw::git_stash_save_options {
         self.raw_opts.flags = self.flags.unwrap_or_else(StashFlags::empty).bits() as c_uint;
-        self.raw_opts.message = crate::call::convert(&self.message);
+        self.raw_opts.message = crate::call::convert(&mut &self.message);
         self.raw_opts.paths.count = self.pathspec_ptrs.len() as size_t;
         self.raw_opts.paths.strings = self.pathspec_ptrs.as_ptr() as *mut _;
         self.raw_opts.stasher = self.stasher.raw();
@@ -135,9 +135,12 @@ impl<'cb> StashApplyOptions<'cb> {
     /// Pointer to a raw git_stash_apply_options
     pub fn raw(&mut self) -> &raw::git_stash_apply_options {
         // Set the payload here instead of when the callback is registered, so
-        // that it still points at `self` if the options have been moved since.
+        // that it still points at `self.progress` if the options have been
+        // moved since. Pointing only to the disjoint `progress` field avoids
+        // aliasing `self.raw_opts` or `self.checkout_options`.
         if self.progress.is_some() {
-            self.raw_opts.payload = self as *mut _ as *mut _;
+            self.raw_opts.payload =
+                (&mut self.progress as *mut Option<Box<StashApplyProgressCb<'cb>>>).cast();
         }
         if let Some(opts) = self.checkout_options.as_mut() {
             unsafe {
@@ -198,9 +201,9 @@ extern "C" fn stash_apply_progress_cb(
     payload: *mut c_void,
 ) -> c_int {
     panic::wrap(|| {
-        let options = unsafe { &mut *(payload as *mut StashApplyOptions<'_>) };
+        let progress_cb = unsafe { &mut *(payload as *mut Option<Box<StashApplyProgressCb<'_>>>) };
         let res = {
-            let callback = options.progress.as_mut().unwrap();
+            let callback = progress_cb.as_mut().unwrap();
             callback(convert_progress(progress))
         };
 
