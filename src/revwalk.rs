@@ -42,6 +42,14 @@ impl<'repo, 'cb, C: FnMut(Oid) -> bool> RevwalkWithHideCb<'repo, 'cb, C> {
     /// Note that this will reset the `Revwalk`.
     pub fn into_inner(mut self) -> Result<Revwalk<'repo>, Error> {
         self.revwalk.reset()?;
+        // Resetting keeps the callback, but its borrow ends here.
+        unsafe {
+            try_call!(raw::git_revwalk_add_hide_cb(
+                self.revwalk.raw(),
+                None,
+                std::ptr::null_mut()
+            ));
+        }
         Ok(self.revwalk)
     }
 }
@@ -310,5 +318,24 @@ mod tests {
         let mut walk = walk.into_inner().unwrap();
         walk.push_head().unwrap();
         assert_eq!(walk.by_ref().count(), 1);
+    }
+
+    #[test]
+    fn into_inner_removes_hide_cb() {
+        let (_td, repo) = crate::test::repo_init();
+        crate::test::commit(&repo);
+        let calls = std::cell::Cell::new(0);
+        let mut hide_cb = |_| {
+            calls.set(calls.get() + 1);
+            false
+        };
+
+        let walk = repo.revwalk().unwrap();
+        let walk = walk.with_hide_callback(&mut hide_cb).unwrap();
+        let mut walk = walk.into_inner().unwrap();
+        walk.push_head().unwrap();
+
+        assert_eq!(walk.by_ref().count(), 2);
+        assert_eq!(calls.get(), 0);
     }
 }
