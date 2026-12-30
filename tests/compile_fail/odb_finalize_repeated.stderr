@@ -12,5 +12,7 @@ error[E0382]: use of moved value: `writer`
 note: `git2::OdbWriter::<'repo>::finalize` takes ownership of the receiver `self`, which moves `writer`
   --> src/odb.rs
    |
+   | impl<'repo> OdbWriter<'repo> {
+...
    |     pub fn finalize(self) -> Result<Oid, Error> {
    |                     ^^^^
