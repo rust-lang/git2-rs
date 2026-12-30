@@ -147,6 +147,7 @@ fn show_branch(repo: &Repository, format: &Format) -> Result<(), Error> {
     Ok(())
 }
 
+#[expect(clippy::unwrap_used, reason = "Not yet fixed")]
 fn print_submodules(repo: &Repository) -> Result<(), Error> {
     let modules = repo.submodules()?;
     println!("# Submodules");
@@ -162,6 +163,7 @@ fn print_submodules(repo: &Repository) -> Result<(), Error> {
 
 // This function print out an output similar to git's status command in long
 // form, including the command-line hints.
+#[expect(clippy::unwrap_used, reason = "Not yet fixed")]
 fn print_long(statuses: &git2::Statuses) {
     let mut header = false;
     let mut rm_in_workdir = false;
@@ -307,6 +309,7 @@ fn print_long(statuses: &git2::Statuses) {
 
 // This version of the output prefixes each path with two status columns and
 // shows submodule status information.
+#[expect(clippy::unwrap_used, reason = "Not yet fixed")]
 fn print_short(repo: &Repository, statuses: &git2::Statuses) {
     for entry in statuses
         .iter()

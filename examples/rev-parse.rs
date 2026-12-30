@@ -26,6 +26,7 @@ struct Args {
     flag_git_dir: Option<String>,
 }
 
+#[expect(clippy::unwrap_used, reason = "Not yet fixed")]
 fn run(args: &Args) -> Result<(), git2::Error> {
     let path = args.flag_git_dir.as_ref().map(|s| &s[..]).unwrap_or(".");
     let repo = Repository::open(path)?;

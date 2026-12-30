@@ -71,6 +71,7 @@ impl<'repo> Commit<'repo> {
     ///
     /// The returned message will be slightly prettified by removing any
     /// potential leading newlines.
+    #[expect(clippy::unwrap_used, reason = "Not yet fixed")]
     pub fn message_bytes(&self) -> &[u8] {
         unsafe { crate::opt_bytes(self, raw::git_commit_message(&*self.raw)).unwrap() }
     }
@@ -93,6 +94,7 @@ impl<'repo> Commit<'repo> {
     }
 
     /// Get the full raw message of a commit.
+    #[expect(clippy::unwrap_used, reason = "Not yet fixed")]
     pub fn message_raw_bytes(&self) -> &[u8] {
         unsafe { crate::opt_bytes(self, raw::git_commit_message_raw(&*self.raw)).unwrap() }
     }
@@ -117,6 +119,7 @@ impl<'repo> Commit<'repo> {
     }
 
     /// Get the full raw text of the commit header.
+    #[expect(clippy::unwrap_used, reason = "Not yet fixed")]
     pub fn raw_header_bytes(&self) -> &[u8] {
         unsafe { crate::opt_bytes(self, raw::git_commit_raw_header(&*self.raw)).unwrap() }
     }
@@ -401,6 +404,7 @@ impl<'commit> FusedIterator for ParentIds<'commit> {}
 impl<'commit> ExactSizeIterator for ParentIds<'commit> {}
 
 impl<'repo> Clone for Commit<'repo> {
+    #[expect(clippy::unwrap_used, reason = "Not yet fixed")]
     fn clone(&self) -> Self {
         self.as_object().clone().into_commit().ok().unwrap()
     }

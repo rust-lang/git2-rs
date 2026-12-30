@@ -49,6 +49,7 @@ impl<'repo> AnnotatedCommit<'repo> {
     }
 
     /// Get the refname that the given git_annotated_commit refers to.
+    #[expect(clippy::unwrap_used, reason = "Not yet fixed")]
     pub fn refname_bytes(&self) -> &[u8] {
         unsafe { crate::opt_bytes(self, raw::git_annotated_commit_ref(&*self.raw)).unwrap() }
     }

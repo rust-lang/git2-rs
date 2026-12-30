@@ -97,6 +97,7 @@ pub fn remote_into_raw(remote: Remote<'_>) -> *mut raw::git_remote {
 
 impl<'repo> Remote<'repo> {
     /// Ensure the remote name is well-formed.
+    #[expect(clippy::unwrap_used, reason = "Not yet fixed")]
     pub fn is_valid_name(remote_name: &str) -> bool {
         crate::init();
         let remote_name = match CString::new(remote_name) {
@@ -522,11 +523,13 @@ impl<'remote> RemoteHead<'remote> {
         unsafe { Binding::from_raw(&(*self.raw).loid as *const _) }
     }
 
+    #[expect(clippy::unwrap_used, reason = "Not yet fixed")]
     pub fn name(&self) -> &str {
         let b = unsafe { crate::opt_bytes(self, (*self.raw).name).unwrap() };
         str::from_utf8(b).unwrap()
     }
 
+    #[expect(clippy::unwrap_used, reason = "Not yet fixed")]
     pub fn symref_target(&self) -> Option<&str> {
         let b = unsafe { crate::opt_bytes(self, (*self.raw).symref_target) };
         b.map(|b| str::from_utf8(b).unwrap())

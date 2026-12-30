@@ -358,6 +358,7 @@ impl Error {
     ///
     /// Returns the [`Error::raw_code`] value of this error, which is often
     /// needed from a C callback.
+    #[expect(clippy::unwrap_used, reason = "Not yet fixed")]
     pub(crate) unsafe fn raw_set_git_error(&self) -> raw::git_error_code {
         let s = CString::new(self.message()).unwrap();
         raw::git_error_set_str(self.class() as c_int, s.as_ptr());
