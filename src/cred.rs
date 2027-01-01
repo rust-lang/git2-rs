@@ -280,15 +280,28 @@ impl CredentialHelper {
     }
 
     // Discover all `helper` directives from `config`
+    //
+    // Like git, run every matching helper in the order of the config files, and
+    // drop the ones found so far when the value is empty.
     fn config_helper(&mut self, config: &Config) {
-        let exact = config.get_string(&self.exact_key("helper"));
-        self.add_command(exact.as_ref().ok().map(|s| &s[..]));
-        if let Some(key) = self.url_key("helper") {
-            let url = config.get_string(&key);
-            self.add_command(url.as_ref().ok().map(|s| &s[..]));
+        let exact_key = self.exact_key("helper");
+        let url_key = self.url_key("helper");
+        let Ok(mut entries) = config.entries(Some(r"^credential\..*helper$")) else {
+            return;
+        };
+        while let Some(Ok(entry)) = entries.next() {
+            let is_match = entry.name().is_ok_and(|name| {
+                name == "credential.helper" || name == exact_key || Some(name) == url_key.as_deref()
+            });
+            if !is_match || !entry.has_value() {
+                continue;
+            }
+            match entry.value() {
+                Ok("") => self.commands.clear(),
+                Ok(cmd) => self.add_command(cmd),
+                Err(_) => {}
+            }
         }
-        let global = config.get_string("credential.helper");
-        self.add_command(global.as_ref().ok().map(|s| &s[..]));
     }
 
     // Discover `useHttpPath` from `config`
@@ -318,17 +331,12 @@ impl CredentialHelper {
     //
     // see https://www.kernel.org/pub/software/scm/git/docs/technical
     //                           /api-credentials.html#_credential_helpers
-    fn add_command(&mut self, cmd: Option<&str>) {
+    fn add_command(&mut self, cmd: &str) {
         fn is_absolute_path(path: &str) -> bool {
             path.starts_with('/')
                 || path.starts_with('\\')
                 || cfg!(windows) && path.chars().nth(1).is_some_and(|x| x == ':')
         }
-
-        let cmd = match cmd {
-            Some("") | None => return,
-            Some(s) => s,
-        };
 
         if let Some(stripped) = cmd.strip_prefix('!') {
             self.commands.push(stripped.to_string());
@@ -521,7 +529,7 @@ impl CredentialHelper {
 #[cfg(feature = "cred")]
 mod test {
     use std::env;
-    use std::fs::File;
+    use std::fs::{self, File};
     use std::io::prelude::*;
     use std::path::Path;
     use tempfile::TempDir;
@@ -714,6 +722,73 @@ echo password=$2
             .unwrap();
         assert_eq!(u, "a");
         assert_eq!(p, "b");
+    }
+
+    #[test]
+    fn credential_helper_multiple() {
+        let td = TempDir::new().unwrap();
+        fs::write(
+            td.path().join("global"),
+            r#"
+[credential]
+    helper = "!true"
+    helper = "!f() { echo username=a; echo password=b; }; f"
+    helper = "!f() { echo username=c; echo password=c; }; f"
+"#,
+        )
+        .unwrap();
+        fs::write(
+            td.path().join("local"),
+            r#"
+[credential]
+    helper = "!f() { echo username=d; echo password=d; }; f"
+"#,
+        )
+        .unwrap();
+        let mut cfg = Config::new().unwrap();
+        cfg.add_file(&td.path().join("local"), ConfigLevel::Local, false)
+            .unwrap();
+        cfg.add_file(&td.path().join("global"), ConfigLevel::Global, false)
+            .unwrap();
+
+        let mut helper = CredentialHelper::new("https://example.com/foo/bar");
+        helper.config(&cfg);
+        assert_eq!(helper.commands.len(), 4);
+        assert!(helper.commands[3].contains("username=d"));
+        let (u, p) = helper.execute().unwrap();
+        assert_eq!(u, "a");
+        assert_eq!(p, "b");
+    }
+
+    #[test]
+    fn credential_helper_reset() {
+        let td = TempDir::new().unwrap();
+        fs::write(
+            td.path().join("cfg"),
+            r#"
+[credential]
+    helper = "!f() { echo username=a; echo password=a; }; f"
+[credential "https://example.com"]
+    helper =
+    helper = "!f() { echo username=b; }; f"
+"#,
+        )
+        .unwrap();
+        let mut cfg = Config::new().unwrap();
+        cfg.add_file(&td.path().join("cfg"), ConfigLevel::App, false)
+            .unwrap();
+
+        // The empty value drops the general helper, so there is no password.
+        assert!(CredentialHelper::new("https://example.com/foo/bar")
+            .config(&cfg)
+            .execute()
+            .is_none());
+        let (u, p) = CredentialHelper::new("https://example.org/foo/bar")
+            .config(&cfg)
+            .execute()
+            .unwrap();
+        assert_eq!(u, "a");
+        assert_eq!(p, "a");
     }
 
     #[test]
