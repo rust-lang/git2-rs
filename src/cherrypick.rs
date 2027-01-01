@@ -42,8 +42,19 @@ impl<'cb> CherrypickOptions<'cb> {
         self
     }
 
-    /// Obtain the raw struct
-    pub fn raw(&mut self) -> raw::git_cherrypick_options {
+    /// Obtain the raw struct.
+    ///
+    /// # Safety
+    ///
+    /// The returned options contain interior pointers into this structure and
+    /// checkout callback function pointers (`checkout_opts.progress_cb` and
+    /// `checkout_opts.notify_cb`) that cast their payload arguments back to
+    /// internal Rust types without validation. The caller must ensure that the
+    /// returned options are not used after this `CherrypickOptions` is moved,
+    /// modified, or dropped, and that any callback function pointer in
+    /// `checkout_opts` is only invoked with the matching payload pointer
+    /// populated by this call (for example, by passing the options to libgit2).
+    pub unsafe fn raw(&mut self) -> raw::git_cherrypick_options {
         let mut checkout_opts: raw::git_checkout_options = unsafe { mem::zeroed() };
         unsafe {
             raw::git_checkout_options_init(&mut checkout_opts, raw::GIT_CHECKOUT_OPTIONS_VERSION);
@@ -81,5 +92,17 @@ impl<'cb> Default for CherrypickOptions<'cb> {
     /// Creates a default set of cherrypick options
     fn default() -> Self {
         Self::new()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::CherrypickOptions;
+    use crate::raw;
+
+    #[test]
+    fn raw_signature() {
+        let _: unsafe fn(&mut CherrypickOptions<'static>) -> raw::git_cherrypick_options =
+            CherrypickOptions::raw;
     }
 }
