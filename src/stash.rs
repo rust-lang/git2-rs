@@ -132,8 +132,19 @@ impl<'cb> StashApplyOptions<'cb> {
         self
     }
 
-    /// Pointer to a raw git_stash_apply_options
-    pub fn raw(&mut self) -> &raw::git_stash_apply_options {
+    /// Acquire a reference to the underlying raw options.
+    ///
+    /// # Safety
+    ///
+    /// The returned options contain interior pointers into this structure and
+    /// callback function pointers (`progress_cb` and the callbacks in
+    /// `checkout_options`) that cast their payload arguments back to internal
+    /// Rust types without validation. The caller must ensure that the returned
+    /// options are not used after this `StashApplyOptions` is moved, modified,
+    /// or dropped, and that any callback function pointer in the returned
+    /// options is only invoked with the matching payload pointer populated by
+    /// this call (for example, by passing the options to libgit2).
+    pub unsafe fn raw(&mut self) -> &raw::git_stash_apply_options {
         // Set the payload here instead of when the callback is registered, so
         // that it still points at `self` if the options have been moved since.
         if self.progress.is_some() {
@@ -387,5 +398,12 @@ mod tests {
             ),
             result
         );
+    }
+
+    #[test]
+    fn stash_apply_options_raw_signature() {
+        let _: for<'a> unsafe fn(
+            &'a mut StashApplyOptions<'static>,
+        ) -> &'a crate::raw::git_stash_apply_options = StashApplyOptions::raw;
     }
 }

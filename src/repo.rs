@@ -3117,7 +3117,7 @@ impl Repository {
         index: usize,
         opts: Option<&mut StashApplyOptions<'_>>,
     ) -> Result<(), Error> {
-        let opts = opts.map(|opts| opts.raw());
+        let opts = opts.map(|opts| unsafe { opts.raw() });
         unsafe {
             try_call!(raw::git_stash_apply(self.raw(), index, opts));
         }
@@ -3159,7 +3159,7 @@ impl Repository {
         index: usize,
         opts: Option<&mut StashApplyOptions<'_>>,
     ) -> Result<(), Error> {
-        let opts = opts.map(|opts| opts.raw());
+        let opts = opts.map(|opts| unsafe { opts.raw() });
         unsafe {
             try_call!(raw::git_stash_pop(self.raw(), index, opts));
         }
@@ -3205,7 +3205,7 @@ impl Repository {
         commit: &Commit<'_>,
         options: Option<&mut CherrypickOptions<'_>>,
     ) -> Result<(), Error> {
-        let raw_opts = options.map(|o| o.raw());
+        let raw_opts = options.map(|o| unsafe { o.raw() });
         let ptr_raw_opts = match raw_opts.as_ref() {
             Some(v) => v,
             None => std::ptr::null(),
@@ -3333,7 +3333,7 @@ impl Repository {
         commit: &Commit<'_>,
         options: Option<&mut RevertOptions<'_>>,
     ) -> Result<(), Error> {
-        let raw_opts = options.map(|o| o.raw());
+        let raw_opts = options.map(|o| unsafe { o.raw() });
         let ptr_raw_opts = match raw_opts.as_ref() {
             Some(v) => v,
             None => std::ptr::null(),
